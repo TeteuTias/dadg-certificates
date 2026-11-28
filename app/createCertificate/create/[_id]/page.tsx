@@ -38,6 +38,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 import { readCertificateSheet } from "@/lib/certificates/read-spreadsheet";
+import {
+    buildBulkRows,
+    detectSheetColumns,
+    isTemplateId,
+    matchSheetHeader,
+    SHEET_FIELD_LABELS,
+    type SheetField,
+} from "@/lib/certificates/sheet-columns";
 import "./page.css";
 
 type ActiveView = "overview" | "single" | "bulk" | "verse-bulk";
@@ -613,6 +621,7 @@ export default function Page({ params }: { params: Promise<{ _id: string }> }) {
                         <XLSXReader
                             eventId={paramsId}
                             eventName={data.eventName}
+                            defaultHours={data.certificateHours || ""}
                             onBack={() => setActiveView("overview")}
                         />
                     </section>
@@ -733,9 +742,10 @@ const TextField: React.FC<{
 };
 
 
-const XLSXReader: React.FC<{ eventId: string; eventName: string; onBack: () => void }> = ({
+const XLSXReader: React.FC<{ eventId: string; eventName: string; defaultHours: string; onBack: () => void }> = ({
     eventId,
     eventName,
+    defaultHours,
     onBack,
 }) => {
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -744,12 +754,44 @@ const XLSXReader: React.FC<{ eventId: string; eventName: string; onBack: () => v
     const [subStep, setSubStep] = useState<0 | 1>(0);
     const [input1, setInput1] = useState("");
     const [input2, setInput2] = useState("");
-    const [input3, setInput3] = useState("");
+    const [input3, setInput3] = useState(defaultHours);
     const [input4, setInput4] = useState("");
     const [isReady, setIsReady] = useState(false);
     const [useClamFormat, setUseClamFormat] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+    // O cabeçalho diz de onde vem cada campo. Texto e carga horária da própria linha valem mais
+    // que os do passo 2, que só completam células vazias (trabalhos diferentes, textos diferentes).
+    const sheetColumns = useMemo(() => detectSheetColumns(data[0] ?? []), [data]);
+    const columnLabels = useMemo(() => {
+        const labels: Record<number, string> = {};
+        (Object.entries(sheetColumns.columns) as [SheetField, number][]).forEach(([field, index]) => {
+            labels[index] = SHEET_FIELD_LABELS[field];
+        });
+        return labels;
+    }, [sheetColumns]);
+    const hasRowTopText = sheetColumns.columns.frontTopperText !== undefined;
+    const hasRowBottomText = sheetColumns.columns.frontBottomText !== undefined;
+    const hasRowHours = sheetColumns.columns.certificateHours !== undefined;
+    const fieldsFromSheet = (["frontTopperText", "frontBottomText", "certificateHours"] as const)
+        .filter((field) => sheetColumns.columns[field] !== undefined)
+        .map((field) => SHEET_FIELD_LABELS[field]);
+    const bulkPreview = useMemo(
+        () =>
+            buildBulkRows(data.slice(1), sheetColumns.columns, {
+                frontTopperText: input1,
+                frontBottomText: input2,
+                certificateHours: input3,
+            }),
+        [data, sheetColumns, input1, input2, input3],
+    );
+    const rowsWithoutText = bulkPreview.rows.filter((row) => !row.frontTopperText && !row.frontBottomText).length;
+    const pathError =
+        input4.trim() && !isTemplateId(input4.trim())
+            ? "\"Arquivo do certificado\" aceita só o ID gerado pelo upload de um certificado pronto. Para usar o modelo do evento com os textos, deixe em branco."
+            : "";
+    const blockingErrors = [...bulkPreview.errors, ...(pathError ? [pathError] : [])];
 
     const processFile = (file: File) => {
         const reader = new FileReader();
@@ -864,13 +906,18 @@ const XLSXReader: React.FC<{ eventId: string; eventName: string; onBack: () => v
         setFileName("");
         setInput1("");
         setInput2("");
-        setInput3("");
+        setInput3(defaultHours);
         setInput4("");
         setIsReady(false);
         setUseClamFormat(false);
     };
 
     const pushCertificates = async () => {
+        if (blockingErrors.length) {
+            setFeedback({ type: "error", text: blockingErrors.slice(0, 5).join(" ") });
+            return;
+        }
+
         setIsSubmitting(true);
         setFeedback(null);
 
@@ -878,14 +925,15 @@ const XLSXReader: React.FC<{ eventId: string; eventName: string; onBack: () => v
             const response = await fetch("/api/put/createManyCertificates", {
                 method: "POST",
                 body: JSON.stringify({
-                    update: data.filter((row) => row.length !== 0).filter((_, index) => index !== 0),
+                    // Planilha inteira com o cabeçalho: o servidor reconhece as colunas pelo nome.
+                    table: data.filter((row) => row.length !== 0),
                     frontText: input1,
                     bottomText: input2,
                     eventName,
                     eventId,
                     hours: input3,
                     isReady: String(isReady),
-                    path: input4,
+                    path: input4.trim(),
                     useClamFormat,
                 }),
             });
@@ -939,7 +987,13 @@ const XLSXReader: React.FC<{ eventId: string; eventName: string; onBack: () => v
                             <article className="glass-card certificate-bulk-instructions">
                                 <span className="certificate-bulk-badge">Antes de enviar</span>
                                 <h3>Confira o arquivo</h3>
-                                <p>Use uma planilha XLSX com cabecalhos na primeira linha. Depois da importacao voce ainda podera revisar e editar cada celula.</p>
+                                <p>Use uma planilha XLSX ou CSV com cabecalhos na primeira linha: Nome completo, CPF e E-mail.</p>
+                                <p>
+                                    Se cada certificado tem um texto diferente (trabalhos, posteres, apresentacoes), inclua tambem as
+                                    colunas Primeiro texto e Segundo texto, e se quiser Carga horaria. Cada certificado usa o texto da
+                                    propria linha, sem precisar preencher nada no passo seguinte.
+                                </p>
+                                <p>Depois da importacao voce ainda podera revisar e editar cada celula.</p>
                             </article>
 
                             <div
@@ -993,7 +1047,12 @@ const XLSXReader: React.FC<{ eventId: string; eventName: string; onBack: () => v
                                             {data[0]?.map((_, cellIndex) => (
                                                 <th key={cellIndex} className="p-2 border-b border-white/10 font-medium">
                                                     <div className="flex items-center justify-between gap-2">
-                                                        <span>Coluna {cellIndex + 1}</span>
+                                                        <span>
+                                                            Coluna {cellIndex + 1}
+                                                            {columnLabels[cellIndex] && (
+                                                                <strong className="certificate-bulk-column-field"> · {columnLabels[cellIndex]}</strong>
+                                                            )}
+                                                        </span>
                                                         <button
                                                             type="button"
                                                             onClick={() => removeColumn(cellIndex)}
@@ -1061,40 +1120,78 @@ const XLSXReader: React.FC<{ eventId: string; eventName: string; onBack: () => v
 
             {subStep === 1 && (
                 <div className="certificate-bulk-config-stage">
+                    <div className="certificate-bulk-feedback is-info">
+                        <strong>{bulkPreview.rows.length} certificado(s) prontos para criar.</strong>
+                        {fieldsFromSheet.length > 0 ? (
+                            <p>
+                                Vem da planilha, linha a linha: {fieldsFromSheet.join(", ")}. Cada certificado usa o valor da
+                                propria linha; os campos abaixo so completam as celulas que estiverem vazias.
+                            </p>
+                        ) : (
+                            <p>
+                                A planilha nao tem as colunas Primeiro texto / Segundo texto, entao os textos abaixo valem para
+                                todos. Para textos diferentes por pessoa, adicione essas colunas na planilha.
+                            </p>
+                        )}
+                        {rowsWithoutText > 0 && (
+                            <p>{rowsWithoutText} certificado(s) vao sair sem texto superior e inferior, so com o nome.</p>
+                        )}
+                    </div>
+
+                    {blockingErrors.length > 0 && (
+                        <div className="certificate-bulk-feedback is-error">
+                            <strong>Corrija antes de criar:</strong>
+                            <ul className="certificate-bulk-error-list">
+                                {blockingErrors.slice(0, 8).map((error) => (
+                                    <li key={error}>{error}</li>
+                                ))}
+                                {blockingErrors.length > 8 && <li>E mais {blockingErrors.length - 8} linha(s).</li>}
+                            </ul>
+                        </div>
+                    )}
+
                     <div className="certificate-bulk-config-grid">
                         <TextField
                             name="bulk-top-text"
-                            label="Texto superior"
+                            label={hasRowTopText ? "Texto superior (opcional)" : "Texto superior"}
                             value={input1}
                             onChange={(event) => setInput1(event.target.value)}
                             placeholder="Ex: Certificamos que"
+                            hint={hasRowTopText ? "So para linhas com Primeiro texto vazio." : undefined}
                         />
 
                         <TextField
                             name="bulk-hours"
-                            label="Carga horaria"
+                            label="Carga horaria (opcional)"
                             value={input3}
                             onChange={(event) => setInput3(event.target.value)}
                             placeholder="Ex: 8"
+                            hint={
+                                hasRowHours
+                                    ? "So para linhas com Carga horaria vazia."
+                                    : "Deixe em branco se a carga horaria ja estiver no texto."
+                            }
                         />
 
                         <div className="certificate-bulk-config-column">
                             <TextField
                                 name="bulk-bottom-text"
-                                label="Texto inferior"
+                                label={hasRowBottomText ? "Texto inferior (opcional)" : "Texto inferior"}
                                 value={input2}
                                 onChange={(event) => setInput2(event.target.value)}
                                 placeholder="Mensagem complementar a ser aplicada em lote."
+                                hint={hasRowBottomText ? "So para linhas com Segundo texto vazio." : undefined}
                                 textarea
                             />
                         </div>
 
                         <TextField
                             name="bulk-path"
-                            label="Arquivo do certificado"
+                            label="Arquivo do certificado (opcional)"
                             value={input4}
                             onChange={(event) => setInput4(event.target.value)}
-                            placeholder="ID ou caminho do template"
+                            placeholder="Em branco: modelo do evento"
+                            hint="Deixe em branco para usar o modelo do evento com os textos. Cole aqui so o ID de um certificado ja pronto, enviado pelo upload; nesse caso os textos nao sao impressos."
                         />
                     </div>
                     
@@ -1139,7 +1236,7 @@ const XLSXReader: React.FC<{ eventId: string; eventName: string; onBack: () => v
                                 type="button"
                                 className="glass-button glass-button-primary"
                                 onClick={pushCertificates}
-                                disabled={isSubmitting}
+                                disabled={isSubmitting || blockingErrors.length > 0 || bulkPreview.rows.length === 0}
                             >
                                 {isSubmitting ? "Criando certificados..." : "Criar certificados"}
                             </button>
@@ -1274,6 +1371,15 @@ function formatCurrency(value?: number) {
     }).format(value);
 }
 
+const VERSE_SHEET_KEYS: Record<SheetField, string> = {
+    ownerName: "NOME COMPLETO",
+    ownerCpf: "CPF",
+    ownerEmail: "EMAIL",
+    frontTopperText: "PRIMEIRO TEXTO",
+    frontBottomText: "SEGUNDO TEXTO",
+    certificateHours: "CARGA HORARIA",
+};
+
 const XLSXReader2: React.FC<{
     eventId: string;
     eventName: string;
@@ -1344,9 +1450,12 @@ const XLSXReader2: React.FC<{
 
             if (type === 'front') {
                 const headers = cleanedData[0] as string[];
+                // "Nome completo", "E-mail", "Primeiro texto"... em qualquer caixa ou acento caem nas chaves da tela.
+                const matched = Object.entries(matchSheetHeader(headers)) as [SheetField, number][];
                 const validRows = cleanedData.slice(1).map(row => {
                     const obj: Record<string,string> = {};
                     headers.forEach((h, i) => obj[h] = row[i]);
+                    matched.forEach(([field, i]) => obj[VERSE_SHEET_KEYS[field]] = row[i] ?? "");
                     return obj;
                 });
                 setFrontRows(validRows);
@@ -1412,7 +1521,7 @@ const XLSXReader2: React.FC<{
                 ownerCpf: row['CPF'] || "",
                 ownerEmail: row['EMAIL'] || "",
                 eventName: eventName,
-                certificateHours: "0",
+                certificateHours: (row['CARGA HORARIA'] || '').trim() || "0",
                 frontTopperText: row['PRIMEIRO TEXTO'] || '',
                 frontBottomText: row['SEGUNDO TEXTO'] || '',
                 eventId: new ObjectId(eventId),
