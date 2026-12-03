@@ -1,5 +1,6 @@
 {
   "crons": [
-    { "path": "/api/cron/reconcile-payments", "schedule": "*/15 * * * *" }
+    { "path": "/api/cron/reconcile-payments", "schedule": "*/15 * * * *" },
+    { "path": "/api/cron/purge-certificates", "schedule": "0 6 * * *" }
   ]
 }

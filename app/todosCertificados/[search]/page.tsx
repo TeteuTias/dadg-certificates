@@ -2,9 +2,17 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { ICertificateWithEventPopulate } from "@/lib/models/CertificateModel";
 import { PoppinsFontLib } from "@/public/fonts/lib/Poppins";
 import LoadingPage from "@/components/LoadingPage";
+import ModalAction, { IModalProps } from "@/components/ModalAction";
+import {
+    CertificateWithLifecycle,
+    formatDateBR,
+    postCertificateAction,
+    revokeConfirmText,
+} from "@/components/certificates/CertificateLifecycleApi";
 import "./page.css";
 
 const PAGE_SIZE = 60;
@@ -153,9 +161,65 @@ export default function Page({ params }: { params: Promise<{ search: string }> }
     );
 }
 
-const CertificateComponent: React.FC<{ certificate: ICertificateWithEventPopulate }> = ({ certificate }) => {
+const dangerButtonStyle: React.CSSProperties = {
+    background: "rgba(239, 68, 68, 0.18)",
+    border: "1px solid rgba(248, 113, 113, 0.5)",
+    color: "#fecaca",
+    font: "inherit",
+    fontWeight: 600,
+    cursor: "pointer",
+};
+
+const CertificateComponent: React.FC<{ certificate: ICertificateWithEventPopulate }> = ({ certificate: initial }) => {
+    const [certificate, setCertificate] = useState<CertificateWithLifecycle>(initial);
+    const [modal, setModal] = useState<IModalProps | null>(null);
+    const [busy, setBusy] = useState(false);
+    const id = String(certificate._id);
+    const eventId = String(certificate?.eventId?._id);
+    const closeModal = () => setModal(null);
+
+    const runAction = async (action: "revoke" | "restore") => {
+        setModal(null);
+        setBusy(true);
+        try {
+            await postCertificateAction(eventId, { action, certificateIds: [id] });
+            const res = await fetch(`/api/get/CertificateWithPopulateByEvent/${id}`);
+            if (!res.ok) {
+                throw new Error("Ação concluída, mas não foi possível recarregar o certificado. Atualize a página.");
+            }
+            setCertificate((await res.json()).data);
+        } catch (error) {
+            setModal({
+                title: "Erro na ação",
+                emoji: "",
+                text: error instanceof Error ? error.message : "Ocorreu um erro inesperado.",
+                buttons: [{ label: "Fechar", action: closeModal }],
+            });
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const confirmRevoke = () =>
+        setModal({
+            title: "Excluir certificado?",
+            emoji: "",
+            text: revokeConfirmText(certificate.ownerName),
+            buttons: [
+                { label: "Excluir", action: () => runAction("revoke"), styleButton: dangerButtonStyle },
+                { label: "Cancelar", action: closeModal },
+            ],
+        });
+
     return (
         <div className="glass-card certificate-item">
+            {/* portal: o backdrop-filter do card prenderia o overlay fixo dentro dele */}
+            {modal && createPortal(<ModalAction {...modal} />, document.body)}
+            {certificate.revokedAt && (
+                <span className="certificate-field-label" style={{ color: "#fca5a5" }}>
+                    Excluído{certificate.purgeAfter ? ` · apagado em ${formatDateBR(certificate.purgeAfter)}` : ""}
+                </span>
+            )}
             <div className="certificate-field">
                 <span className="certificate-field-label">Usuario</span>
                 <span className="certificate-field-value">{certificate.ownerName}</span>
@@ -163,12 +227,12 @@ const CertificateComponent: React.FC<{ certificate: ICertificateWithEventPopulat
 
             <div className="certificate-field">
                 <span className="certificate-field-label">Identificacao de Evento</span>
-                <span className="certificate-field-value">{String(certificate?.eventId?._id)}</span>
+                <span className="certificate-field-value">{eventId}</span>
             </div>
 
             <div className="certificate-field">
                 <span className="certificate-field-label">Identificacao do Certificado</span>
-                <span className="certificate-field-value">{String(certificate._id)}</span>
+                <span className="certificate-field-value">{id}</span>
             </div>
 
             <div className="certificate-field">
@@ -193,6 +257,27 @@ const CertificateComponent: React.FC<{ certificate: ICertificateWithEventPopulat
                 >
                     Editar Certificado
                 </Link>
+                {certificate.revokedAt ? (
+                    <button
+                        type="button"
+                        className="certificate-button certificate-button-primary"
+                        style={{ font: "inherit", fontWeight: 600, cursor: "pointer" }}
+                        onClick={() => runAction("restore")}
+                        disabled={busy}
+                    >
+                        {busy ? "Restaurando..." : "Restaurar"}
+                    </button>
+                ) : (
+                    <button
+                        type="button"
+                        className="certificate-button"
+                        style={dangerButtonStyle}
+                        onClick={confirmRevoke}
+                        disabled={busy}
+                    >
+                        {busy ? "Excluindo..." : "Excluir"}
+                    </button>
+                )}
             </div>
         </div>
     );

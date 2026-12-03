@@ -1,6 +1,7 @@
 import mongoose, { Schema, Model } from 'mongoose';
 import { IEventCertificate } from './EventCertificateModel';
 import { ObjectId } from 'mongodb';
+import type { StyleOverrides } from '@/lib/certificates/style-overrides';
 
 // Interface para o documento do usuário
 export interface ICertificate {
@@ -18,6 +19,10 @@ export interface ICertificate {
     eventId: ObjectId;
     isReady?: boolean;
     revokedAt?: Date;
+    // Excluído pelo painel: apagado de vez pelo cron depois desta data (lib/certificates/lifecycle.ts).
+    purgeAfter?: Date;
+    readyBeforeRevoke?: boolean;
+    styleOverrides?: StyleOverrides;
     onlyImage?: boolean;
     verse: {
         showVerse: boolean;
@@ -35,6 +40,9 @@ export interface ICertificateWithEventPopulate extends Omit<ICertificate, 'event
 const CertificateSchema: Schema<ICertificate> = new Schema(
     {
         revokedAt: Date,
+        purgeAfter: Date,
+        readyBeforeRevoke: Boolean,
+        styleOverrides: Schema.Types.Mixed,
         profileId: { type: Schema.Types.ObjectId, ref: "UserProfile" },
         participantId: { type: Schema.Types.ObjectId, ref: "EventParticipant" },
         ownerName: { type: String, required: true },
