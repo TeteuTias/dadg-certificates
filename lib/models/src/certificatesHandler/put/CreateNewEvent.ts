@@ -19,7 +19,7 @@ export default async function CreateNewEvent(props: Omit<IEventCertificate, "_id
 
     await CreateNewModificationHistory({
         modifiedElementId: new ObjectId(savedData._id),
-        modifiedUserId: new ObjectId(userId),
+        modifiedUserId: userId || "desconhecido",
         modifiedDocumentType: "certificate",
         userName: `${user?.user.name}`,
         modificationDate: new Date(),
