@@ -24,7 +24,7 @@ export async function reconcileEventOrder(
       $or: [{ lockedUntil: { $lt: now } }, { lockedUntil: { $exists: false } }],
     },
     { $set: { lockToken: token, lockedUntil: new Date(Date.now() + 60000) } },
-    { new: true },
+    { returnDocument: "after" },
   );
   if (!order) throw new EventError("RECONCILIATION_BUSY");
   try {

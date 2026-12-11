@@ -115,7 +115,7 @@ export async function register(request: NextRequest, id: string) {
         ownerEmail: identity.email,
         cpfEncrypted: identity.profile.cpfEncrypted,
         cpfLookup: identity.profile.cpfLookup,
-        status: event.isPaid ? "PENDING" : "CONFIRMED",
+        status: (event.isPaid ? "PENDING" : "CONFIRMED") as "PENDING" | "CONFIRMED",
         qrToken: randomUUID(),
         checkedIn: false,
         checkedOut: false,

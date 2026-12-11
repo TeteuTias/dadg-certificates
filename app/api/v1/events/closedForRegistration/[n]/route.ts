@@ -44,7 +44,7 @@ async function GETHandler(
 
   // 2. Montando a Query
   const query = {
-    "statusDetails.status": { $in: ["PUBLISHED_CLOSED"] },
+    "statusDetails.status": { $in: ["PUBLISHED_CLOSED" as const] },
     "statusDetails.registrationStartDate": {
       $gte: startDate, // Maior ou igual ao início do mês
       $lt: endDate,    // Menor que o início do próximo mês

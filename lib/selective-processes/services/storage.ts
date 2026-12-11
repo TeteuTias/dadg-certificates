@@ -36,7 +36,7 @@ export async function withReservation<T>(processId: string, userId: string, fn: 
   const token = randomUUID();
   const reservation = await Reservation.findOneAndUpdate({
     _id: key, $or: [{ lockToken: null }, { lockUntil: { $lt: new Date() } }],
-  }, { $set: { lockToken: token, lockUntil: new Date(Date.now() + 120_000) } }, { new: true });
+  }, { $set: { lockToken: token, lockUntil: new Date(Date.now() + 120_000) } }, { returnDocument: 'after' });
   if (!reservation) throw new ClamError('PAYMENT_PROCESSING');
   try { return await fn({ key, token, reservation }); }
   finally { await Reservation.updateOne({ _id: key, lockToken: token }, { $unset: { lockToken: 1, lockUntil: 1 } }); }

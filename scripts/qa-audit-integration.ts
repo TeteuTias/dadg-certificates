@@ -90,8 +90,7 @@ async function main() {
         styleNameText: {},
         templatePath: "test.png",
         maxParticipants: 1,
-        isPaid: paid,
-        ...(paid ? { price: 10 } : {}),
+        ...(paid ? { isPaid: true as const, price: 10 } : { isPaid: false as const }),
         certificateHours: "4h",
         statusDetails: {
           status: "PUBLISHED_OPEN",

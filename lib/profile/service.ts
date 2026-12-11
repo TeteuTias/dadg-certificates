@@ -1,5 +1,5 @@
 import type { JWTPayload } from "jose";
-import mongoose, { type FilterQuery, type Types } from "mongoose";
+import mongoose, { type QueryFilter, type Types } from "mongoose";
 import PrivacyAcceptanceModel from "@/lib/models/PrivacyAcceptanceModel";
 import ProfileAuditModel from "@/lib/models/ProfileAuditModel";
 import UserProfileModel, { type UserProfileDocument } from "@/lib/models/UserProfileModel";
@@ -235,9 +235,9 @@ export async function acceptedProfileIds(): Promise<Types.ObjectId[]> {
 }
 
 export function withCompletenessFilter(
-  filter: FilterQuery<UserProfileDocument>,
+  filter: QueryFilter<UserProfileDocument>,
   completeness: unknown,
-): FilterQuery<UserProfileDocument> {
+): QueryFilter<UserProfileDocument> {
   if (completeness === "complete") {
     return { ...filter, name: { $type: "string", $ne: "" }, period: { $gte: 1, $lte: 12 }, cpfLookup: { $type: "string", $ne: "" } };
   }

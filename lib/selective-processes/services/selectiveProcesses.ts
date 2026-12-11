@@ -145,7 +145,7 @@ export async function updateExamForProcess(selectionProcessId: string, examId: s
     const doc = await Exam.findOneAndUpdate(
       { _id: examId, selectionProcessId },
       { $set: resolved, ...(resolved.academicLeagueId ? {} : { $unset: { academicLeagueId: 1 } }) },
-      { new: true, session, runValidators: true },
+      { returnDocument: 'after', session, runValidators: true },
     ).lean();
     return doc ? { id: String(doc._id), ...doc } : null;
   });
@@ -187,7 +187,7 @@ export async function updateScores(params: { applicationId: string; scores: Arra
 }
 export async function setFinalStatus(params: { applicationId: string; finalStatus: ApplicationFinalStatus }) {
   await connectToDatabase();
-  const doc = await Application.findByIdAndUpdate(params.applicationId, { $set: { finalStatus: params.finalStatus } }, { new: true, runValidators: true });
+  const doc = await Application.findByIdAndUpdate(params.applicationId, { $set: { finalStatus: params.finalStatus } }, { returnDocument: 'after', runValidators: true });
   if (!doc) throw new ClamError('APPLICATION_NOT_FOUND', 404);
   return params;
 }

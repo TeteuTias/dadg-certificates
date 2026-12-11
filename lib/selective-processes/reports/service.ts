@@ -85,7 +85,7 @@ export async function reportSnapshot(
     .session(session)
     .lean();
   const profiles = await UserProfile.find({
-    _id: { $in: applications.map((a) => a.candidateProfileId).filter(Boolean) },
+    _id: { $in: applications.map((a) => a.candidateProfileId).filter((id): id is NonNullable<typeof id> => Boolean(id)) },
   })
     .session(session)
     .lean();
