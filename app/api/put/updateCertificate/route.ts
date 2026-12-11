@@ -47,7 +47,7 @@ async function PUTHandler(request: Request) {
         const update = await CertificateModel.findOneAndUpdate(
             { _id }, // Usa o _id já convertido
             { $set: updateFields },
-            { new: true }
+            { returnDocument: 'after' }
         );
 
         if (!update) {
