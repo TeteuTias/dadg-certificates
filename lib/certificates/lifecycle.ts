@@ -1,4 +1,4 @@
-import type { ClientSession } from "mongoose";
+import type { ClientSession, Types } from "mongoose";
 import Certificate from "@/lib/models/CertificateModel";
 import Participant from "@/lib/models/EventParticipant";
 import ModificationHistory from "@/lib/models/ModificationHistoryModel";
@@ -38,7 +38,7 @@ async function record(
   await ModificationHistory.create(
     [
       {
-        modifiedElementId: single ? first._id : first.eventId,
+        modifiedElementId: (single ? first._id : first.eventId) as Types.ObjectId,
         modifiedDocumentType: single ? "certificate" : "event",
         modifiedUserId: actor.id,
         userName: actor.name,
@@ -73,7 +73,7 @@ export async function revokeCertificates(filter: Filter, actor: Actor, session: 
   const linked = rows.filter((row) => row.participantId);
   if (linked.length)
     await Participant.updateMany(
-      { _id: { $in: linked.map((row) => row.participantId) }, certificateId: { $in: linked.map((row) => row._id) } },
+      { _id: { $in: linked.map((row) => row.participantId as Types.ObjectId) }, certificateId: { $in: linked.map((row) => row._id) } },
       { $set: { certificateId: null } },
       { session },
     );
