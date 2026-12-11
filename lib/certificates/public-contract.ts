@@ -1,3 +1,4 @@
+import { applyStyleOverrides, type StyleOverrides } from "./style-overrides";
 export const PUBLIC_CERTIFICATE_FIELDS = [
   "_id",
   "ownerName",
@@ -33,10 +34,13 @@ export function publicCertificate(value: Record<string, unknown>) {
     typeof value.eventId === "object" &&
     "eventName" in value.eventId
   ) {
-    dto.eventId = Object.fromEntries(
-      EVENT_FIELDS.filter((key) => key in (value.eventId as object)).map(
-        (key) => [key, (value.eventId as Record<string, unknown>)[key]],
+    dto.eventId = applyStyleOverrides(
+      Object.fromEntries(
+        EVENT_FIELDS.filter((key) => key in (value.eventId as object)).map(
+          (key) => [key, (value.eventId as Record<string, unknown>)[key]],
+        ),
       ),
+      value.styleOverrides as StyleOverrides | undefined,
     );
   } else dto.eventId = value.eventId;
   return dto;

@@ -14,7 +14,7 @@ export default async function CreateNewCertificate(props: Omit<ICertificate, "_i
 
   await CreateNewModificationHistory({
     modifiedElementId: new ObjectId(data._id),
-    modifiedUserId: new ObjectId(userId),
+    modifiedUserId: userId || "desconhecido",
     modifiedDocumentType: "certificate",
     userName: `${user?.user.name}`,
     modificationDate: new Date(),

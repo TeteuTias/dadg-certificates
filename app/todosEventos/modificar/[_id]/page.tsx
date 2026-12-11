@@ -11,6 +11,7 @@ import { PoppinsFontLib } from "@/public/fonts/lib/Poppins";
 import { libSourceSerif4 } from "@/public/fonts/lib/libSourceSerif4";
 import {
     ArrowLeft,
+    Award,
     CalendarDays,
     CircleDollarSign,
     ExternalLink,
@@ -28,6 +29,7 @@ import { ObjectId } from "bson";
 import Link from "next/link";
 import React, { useEffect, useMemo, useState } from "react";
 import "./page.css";
+import EventCertificatesModal from "./EventCertificatesModal";
 import GetUserCertificateByEventId from "@/lib/models/src/certificatesHandler/get/GetUserCertificateByEventId";
 
 
@@ -186,6 +188,7 @@ export default function Page({ params }: { params: Promise<{ _id: string }> }) {
     const [viewMode, setViewMode] = useState<ViewMode>("overview");
     const [openEditor, setOpenEditor] = useState(false);
     const [showParticipants, setShowParticipants] = useState(false);
+    const [showCertificates, setShowCertificates] = useState(false);
     const [formData, setFormData] = useState<EventFormState>(createEmptyFormState);
     const [originalFormData, setOriginalFormData] = useState<EventFormState>(createEmptyFormState);
     const [statusFormData, setStatusFormData] = useState<EventStatusFormState>(createEmptyStatusFormState);
@@ -575,6 +578,13 @@ export default function Page({ params }: { params: Promise<{ _id: string }> }) {
                                 buttonLabel="Ver inscritos"
                                 onClick={() => setShowParticipants(true)}
                             />
+                            <ActionCard
+                                icon={<Award size={20} />}
+                                title="Certificados do evento"
+                                description="Editar cores ou excluir certificados em lote"
+                                buttonLabel="Gerenciar certificados"
+                                onClick={() => setShowCertificates(true)}
+                            />
                             <Link
                                 href={`/todosCertificados/${eventId}`}
                                 target="_blank"
@@ -866,6 +876,14 @@ export default function Page({ params }: { params: Promise<{ _id: string }> }) {
                     eventId={eventId}
                     eventName={eventData.eventName}
                     onClose={() => setShowParticipants(false)}
+                />
+            )}
+
+            {showCertificates && (
+                <EventCertificatesModal
+                    eventId={eventId}
+                    event={eventData}
+                    onClose={() => setShowCertificates(false)}
                 />
             )}
         </main>

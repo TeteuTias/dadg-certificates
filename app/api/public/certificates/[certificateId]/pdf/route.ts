@@ -10,6 +10,7 @@ import { IEventCertificate } from "@/lib/models/EventCertificateModel";
 import { PDFDocument, PDFPage, rgb, StandardFonts } from "pdf-lib";
 import { ObjectId } from "bson";
 import { ICertificateWithEventPopulate } from "@/lib/models/CertificateModel";
+import { textStyle } from "@/lib/certificates/style-overrides";
 
 export const dynamic = "force-dynamic";
 
@@ -196,7 +197,7 @@ const drawCertificateText = async (
 
     // Texto superior (frontTopperText)
     if (certificate.frontTopperText) {
-      const topperStyle = certificate.eventId.styleFrontTopperText || {};
+      const topperStyle = textStyle<IEventCertificate["styleNameText"]>(certificate.eventId, certificate.styleOverrides, "styleFrontTopperText");
       const fontSize = parseFontSize(topperStyle.fontSize as string, 14);
       const color = parseColor(topperStyle.color as string);
       const textFont = String(topperStyle.fontWeight || "").includes("bold")
@@ -223,7 +224,7 @@ const drawCertificateText = async (
     }
 
     // Nome do dono (ownerName) - sempre renderizado
-    const nameStyle = certificate.eventId.styleNameText || {};
+    const nameStyle = textStyle<IEventCertificate["styleNameText"]>(certificate.eventId, certificate.styleOverrides, "styleNameText");
     const nameFontSize = parseFontSize(nameStyle.fontSize as string, 20);
     const nameColor = parseColor(nameStyle.color as string);
     const nameFont = String(nameStyle.fontWeight || "").includes("bold")
@@ -270,7 +271,7 @@ const drawCertificateText = async (
 
     // Texto inferior (frontBottomText)
     if (certificate.frontBottomText) {
-      const bottomStyle = certificate.eventId.styleFrontBottomText || {};
+      const bottomStyle = textStyle<IEventCertificate["styleNameText"]>(certificate.eventId, certificate.styleOverrides, "styleFrontBottomText");
       const bottomFontSize = parseFontSize(bottomStyle.fontSize as string, 12);
       const bottomColor = parseColor(bottomStyle.color as string);
       const bottomFont = String(bottomStyle.fontWeight || "").includes("bold")

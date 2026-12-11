@@ -7,7 +7,8 @@ import { ObjectId } from 'mongodb';
 export interface IModificationHistory {
     _id: ObjectId;
     modifiedElementId: ObjectId;
-    modifiedUserId: ObjectId;
+    // sub do login (texto): o do Zitadel pode não ser ObjectId. Registros antigos guardam ObjectId e são lidos como texto.
+    modifiedUserId: string;
     modificationDate: Date;
     modifiedDocumentType: "certificate" | "event";
     description: string;
@@ -19,7 +20,7 @@ const ModificationHistorySchema: Schema = new Schema(
     {
         _id: { type: ObjectId, auto: true }, // Gera automaticamente um ObjectId
         modifiedElementId: { type: ObjectId, required: true }, // ID do elemento alterado
-        modifiedUserId: { type: ObjectId, required: true }, // ID do elemento alterado
+        modifiedUserId: { type: String, required: true },
         modificationDate: { type: Date, required: true }, // ID do elemento alterado
         modifiedDocumentType: {
             type: String,
