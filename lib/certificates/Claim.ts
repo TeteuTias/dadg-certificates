@@ -43,7 +43,5 @@ const schema = new Schema(
     autoCreate: false,
   },
 );
-export const CertificateClaim =
-  (mongoose.models.CertificateClaim as
-    mongoose.Model<mongoose.InferSchemaType<typeof schema>> | undefined) ||
-  mongoose.model("CertificateClaim", schema);
+export const CertificateClaim: mongoose.Model<mongoose.InferSchemaType<typeof schema>> =
+  mongoose.models.CertificateClaim || mongoose.model("CertificateClaim", schema);

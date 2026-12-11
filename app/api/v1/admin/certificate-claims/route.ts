@@ -7,8 +7,9 @@ import Certificate from "@/lib/models/CertificateModel";
 import { normalizeEmail } from "@/lib/certificates/matching";
 export const GET = withRouteAccess(async (request: NextRequest) => {
   await connectToDatabase();
-  const status = request.nextUrl.searchParams.get("status") || "PENDING";
-  if (!["PENDING", "APPROVED", "REJECTED", "REVOKED"].includes(status))
+  const STATUSES = ["PENDING", "APPROVED", "REJECTED", "REVOKED"] as const;
+  const status = (request.nextUrl.searchParams.get("status") || "PENDING") as (typeof STATUSES)[number];
+  if (!STATUSES.includes(status))
     return Response.json({ error: "Estado inválido" }, { status: 400 });
   const source = request.nextUrl.searchParams.get("source");
   if (source && !CLAIM_SOURCES.includes(source))
@@ -16,7 +17,7 @@ export const GET = withRouteAccess(async (request: NextRequest) => {
   // Pedidos de remoção abertos: vínculos aprovados que o aluno disse não serem dele.
   const removalOnly = request.nextUrl.searchParams.get("removal") === "pending";
   const filter = removalOnly
-    ? { status: "APPROVED", "removal.requestedAt": { $exists: true }, "removal.resolvedAt": { $exists: false } }
+    ? { status: "APPROVED" as const, "removal.requestedAt": { $exists: true }, "removal.resolvedAt": { $exists: false } }
     : source
       ? { status, source }
       : { status };

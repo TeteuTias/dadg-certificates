@@ -8,9 +8,9 @@ export interface IEventParticipant {
     owner?: ObjectId;
     profileId?: ObjectId;
     status?: "PENDING" | "CONFIRMED" | "CANCELLED" | "REVIEW";
-    activePaymentId?: ObjectId;
-    cancelledAt?: Date;
-    cancellationReason?: string;
+    activePaymentId?: ObjectId | null;
+    cancelledAt?: Date | null;
+    cancellationReason?: string | null;
     cpfEncrypted?: import("@/lib/profile/crypto").EncryptedCpf;
     cpfLookup?: string;
     ownerName: string;

@@ -1,6 +1,6 @@
 import { withRouteAccess } from "@/lib/security/route-access";
 import { NextRequest, NextResponse } from "next/server";
-import type { FilterQuery, Types } from "mongoose";
+import type { QueryFilter, Types } from "mongoose";
 import { connectToDatabase } from "@/lib/mongodb";
 import UserProfileModel, {
   type UserProfileDocument,
@@ -47,7 +47,7 @@ async function POSTHandler(request: NextRequest) {
         Number.isInteger(body.pageSize) ? Number(body.pageSize) : 20,
       ),
     );
-    let filter: FilterQuery<UserProfileDocument> = {};
+    let filter: QueryFilter<UserProfileDocument> = {};
 
     const search = typeof body.search === "string" ? body.search.trim() : "";
     if (search) {

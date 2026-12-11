@@ -34,7 +34,7 @@ async function handle(
   const filter = {
     eventId: id,
     checkedIn: true,
-    status: { $nin: ["PENDING", "CANCELLED", "REVIEW"] },
+    status: { $nin: ["PENDING", "CANCELLED", "REVIEW"] as ("PENDING" | "CANCELLED" | "REVIEW")[] },
     certificateId: null,
   };
 

@@ -277,7 +277,7 @@ export async function linkCertificatesForProfile(profile: LinkProfile, accountEm
       // com a troca de nome, CPF, RA ou e-mail de contato em andamento.
       const fenced = await UserProfileModel.updateOne(
         {
-          _id: profile._id,
+          _id: profile._id as mongoose.Types.ObjectId,
           cpfLookup: profile.cpfLookup,
           name: profile.name,
           registrationNumber: profile.registrationNumber ?? null,
@@ -304,14 +304,14 @@ export async function linkCertificatesForProfile(profile: LinkProfile, accountEm
 
       if (open.length)
         await Certificate.updateMany(
-          { _id: { $in: open.map((m) => m.id) }, isReady: true, profileId: null },
+          { _id: { $in: open.map((m) => m.id as mongoose.Types.ObjectId) }, isReady: true, profileId: null },
           { $set: { profileId: profile._id } },
           { session },
         );
       // Ficam com o aluno os que este vínculo pegou e os trabalhos em conjunto (vários donos).
       const attached = new Set(
         (
-          await Certificate.find({ _id: { $in: open.map((m) => m.id) }, isReady: true })
+          await Certificate.find({ _id: { $in: open.map((m) => m.id as mongoose.Types.ObjectId) }, isReady: true })
             .select("_id profileId ownerName")
             .session(session)
             .lean()

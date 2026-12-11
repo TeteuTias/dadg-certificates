@@ -14,7 +14,7 @@ interface RouteParams {
 }
 
 const headers = { 'Cache-Control': 'private, no-store' };
-const ACTIVE_STATUS = { $nin: ['PENDING', 'CANCELLED', 'REVIEW'] };
+const ACTIVE_STATUS = { $nin: ['PENDING', 'CANCELLED', 'REVIEW'] as ('PENDING' | 'CANCELLED' | 'REVIEW')[] };
 
 type StoredCpf = { cpfEncrypted?: Parameters<typeof decryptCpf>[0]; ownerCpf?: string };
 
