@@ -86,7 +86,7 @@ async function PUTHandler(request: Request) {
         const update = await EventCertificateModel.findOneAndUpdate(
             { _id, registrationCount: existing?.registrationCount ?? {$exists:false} },
             { $set: updateData },
-            { new: true, runValidators: true }
+            { returnDocument: "after", runValidators: true }
         ).lean();
 
         if (!update) {

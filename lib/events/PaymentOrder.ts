@@ -27,7 +27,5 @@ const schema = new Schema(
     autoCreate: false,
   },
 );
-export const EventOrder =
-  (mongoose.models.EventOrder as
-    mongoose.Model<mongoose.InferSchemaType<typeof schema>> | undefined) ||
-  mongoose.model("EventOrder", schema);
+export const EventOrder: mongoose.Model<mongoose.InferSchemaType<typeof schema>> =
+  mongoose.models.EventOrder || mongoose.model("EventOrder", schema);

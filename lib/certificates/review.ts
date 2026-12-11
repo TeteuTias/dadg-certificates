@@ -1,4 +1,4 @@
-import type { ClientSession } from "mongoose";
+import type { ClientSession, Types } from "mongoose";
 import { CertificateClaim } from "./Claim";
 import Certificate from "@/lib/models/CertificateModel";
 
@@ -21,7 +21,7 @@ const DEPENDS_ON = {
  * Roda dentro da transação que grava o perfil: ou as duas coisas acontecem, ou nenhuma.
  */
 export async function returnAutomaticLinksToReview(
-  profileId: unknown,
+  profileIdInput: unknown,
   changed: { cpf?: boolean; name?: boolean; contact?: boolean },
   session: ClientSession,
 ) {
@@ -29,6 +29,7 @@ export async function returnAutomaticLinksToReview(
     ...new Set((Object.keys(DEPENDS_ON) as Array<keyof typeof DEPENDS_ON>).filter((k) => changed[k]).flatMap((k) => DEPENDS_ON[k])),
   ];
   if (!sources.length) return 0;
+  const profileId = profileIdInput as Types.ObjectId;
   const claims = await CertificateClaim.find({ profileId, source: { $in: sources }, status: "APPROVED", reviewedBy: null }).session(session);
   for (const claim of claims) {
     // Trabalho em conjunto pode ter outro dono no certificado: só sai o vínculo deste perfil.

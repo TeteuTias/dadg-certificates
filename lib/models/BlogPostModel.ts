@@ -11,7 +11,7 @@ export interface IBlogPost extends Document {
   tags: string[];
   likesCount: number;
   commentsCount: number;
-  publishedAt?: Date;
+  publishedAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }

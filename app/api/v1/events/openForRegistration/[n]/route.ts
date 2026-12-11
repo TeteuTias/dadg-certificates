@@ -34,7 +34,7 @@ async function GETHandler(
     // 2. Montando a Query
     const query = {
         archivedAt: { $exists: false },
-        "statusDetails.status": "PUBLISHED_OPEN",
+        "statusDetails.status": "PUBLISHED_OPEN" as const,
         "statusDetails.registrationStartDate": { $lte: new Date() },
         "statusDetails.registrationEndDate": { $gte: new Date() },
     };

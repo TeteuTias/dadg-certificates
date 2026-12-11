@@ -91,7 +91,7 @@ export async function reconcileLocked(doc: SessionDoc, lock: Lock, provider: Gat
       const application = await Application.findOneAndUpdate(
         { selectionProcessId: doc.edicaoId, userId: doc.owner },
         { $setOnInsert: { exams: [], scores: [], finalStatus: 'PENDING_RESULTS', candidateProfileId: doc.candidateProfileId } },
-        { upsert: true, new: true, session });
+        { upsert: true, returnDocument: 'after', session });
       if (verdict === 'PAID' && reservation.state !== 'RESERVED' && reservation.state !== 'PAID') {
         throw new ClamError('PAYMENT_REVIEW_REQUIRED');
       }

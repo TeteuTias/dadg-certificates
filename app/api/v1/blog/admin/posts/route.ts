@@ -80,7 +80,7 @@ async function POSTHandler(request: NextRequest) {
       coverImage: coverImage || null,
       authorName: authorName || user?.name || "Equipe DADG",
       tags: tags || [],
-      status: status === "PUBLISHED" ? "PUBLISHED" : "DRAFT",
+      status: (status === "PUBLISHED" ? "PUBLISHED" : "DRAFT") as "PUBLISHED" | "DRAFT",
       publishedAt: status === "PUBLISHED" ? new Date() : null,
     };
 

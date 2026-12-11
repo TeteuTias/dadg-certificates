@@ -12,7 +12,7 @@ async function GETHandler(request: NextRequest) {
     const skip = Math.min(10000, Math.max(0, Number(searchParams.get("skip")) || 0));
     const tag = searchParams.get("tag");
 
-    const query: {status:string;tags?:string} = { status: "PUBLISHED" };
+    const query: {status:"PUBLISHED";tags?:string} = { status: "PUBLISHED" };
     if (tag) {
       query.tags = tag;
     }

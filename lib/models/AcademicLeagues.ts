@@ -1,9 +1,9 @@
 import mongoose, { Schema, Model } from 'mongoose';
-import { ObjectId } from 'mongoose';
+import { Types } from 'mongoose';
 
 // Interface para o documento do certificado
 export interface IAcademicLeague {
-    _id: ObjectId;
+    _id: Types.ObjectId;
     name: string;
     acronym: string;
     area: string;
