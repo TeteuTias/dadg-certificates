@@ -5,19 +5,20 @@ import { connectToDatabase } from "@/lib/mongodb";
 import GateKeeper from "@/lib/security/gatekeeper";
 import Certificate from "@/lib/models/CertificateModel";
 import { parseColorPatch } from "@/lib/certificates/style-overrides";
-import { actorFrom, restoreCertificates, revokeCertificates, setCertificateColors } from "@/lib/certificates/lifecycle";
+import { parseTextPatch } from "@/lib/certificates/texts";
+import { actorFrom, restoreCertificates, revokeCertificates, setCertificateColors, setCertificateTexts } from "@/lib/certificates/lifecycle";
 
 const MAX_PER_CALL = 2000;
 type Context = { params: Promise<{ id: string }> };
 const invalid = (error: string) => Response.json({ error }, { status: 400 });
 
-// Lista leve para o painel do evento: sem CPF e e-mail.
+// Lista leve para o painel do evento: sem CPF e e-mail (os textos servem de ponto de partida para editar).
 export const GET = withRouteAccess(async (_request: NextRequest, { params }: Context) => {
   const { id } = await params;
   if (!/^[a-f0-9]{24}$/i.test(id)) return invalid("Evento inválido.");
   await connectToDatabase();
   const certificates = await Certificate.find({ eventId: id })
-    .select("ownerName isReady revokedAt purgeAfter styleOverrides")
+    .select("ownerName isReady revokedAt purgeAfter styleOverrides frontTopperText frontBottomText")
     .sort({ ownerName: 1 })
     .lean();
   return Response.json({ certificates }, { headers: { "Cache-Control": "no-store" } });
@@ -29,7 +30,7 @@ export const POST = withRouteAccess(async (request: NextRequest, { params }: Con
   if (!/^[a-f0-9]{24}$/i.test(id)) return invalid("Evento inválido.");
   const body = await request.json().catch(() => null);
   const { action, certificateIds } = body || {};
-  if (!["colors", "revoke", "restore"].includes(action)) return invalid("Ação inválida.");
+  if (!["colors", "texts", "revoke", "restore"].includes(action)) return invalid("Ação inválida.");
   const all = certificateIds === "all";
   if (
     !all &&
@@ -44,6 +45,13 @@ export const POST = withRouteAccess(async (request: NextRequest, { params }: Con
     } catch (error) {
       return invalid((error as Error).message);
     }
+  let texts;
+  if (action === "texts")
+    try {
+      texts = parseTextPatch(body.texts);
+    } catch (error) {
+      return invalid((error as Error).message);
+    }
   await connectToDatabase();
   const filter = { eventId: id, ...(all ? {} : { _id: { $in: certificateIds } }) };
   if (all && (await Certificate.countDocuments(filter)) > MAX_PER_CALL)
@@ -55,7 +63,9 @@ export const POST = withRouteAccess(async (request: NextRequest, { params }: Con
     await session.withTransaction(async () => {
       result =
         action === "restore" ? await restoreCertificates(filter, actor, session)
-        : { affected: action === "revoke" ? await revokeCertificates(filter, actor, session) : await setCertificateColors(filter, colors!, actor, session), skipped: 0 };
+        : action === "revoke" ? { affected: await revokeCertificates(filter, actor, session), skipped: 0 }
+        : action === "texts" ? { affected: await setCertificateTexts(filter, texts!, actor, session), skipped: 0 }
+        : { affected: await setCertificateColors(filter, colors!, actor, session), skipped: 0 };
     });
     if (result.skipped && !result.affected)
       return Response.json(

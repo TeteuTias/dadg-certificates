@@ -5,6 +5,7 @@ import ModificationHistory from "@/lib/models/ModificationHistoryModel";
 import { EventAudit } from "@/lib/events/Audit";
 import { CertificateClaim } from "@/lib/certificates/Claim";
 import { colorPatchToUpdate, type ColorPatch } from "./style-overrides";
+import { TEXT_LABELS, type TextKey, type TextPatch } from "./texts";
 
 // Excluir pelo painel revoga na hora e só apaga de vez depois deste prazo (cron purge-certificates).
 export const PURGE_AFTER_DAYS = 7;
@@ -129,6 +130,22 @@ export async function setCertificateColors(filter: Filter, patch: ColorPatch, ac
   await Certificate.updateMany({ _id: { $in: rows.map((row) => row._id) } }, colorPatchToUpdate(patch), { session });
   const change = Object.entries(patch).map(([key, color]) => `${key}=${color ?? "cor do evento"}`).join(", ");
   await record(rows, "certificate.style", "patch", `alteração de cor (${change})`, actor, session, (row) => `${row._id} ${change}`);
+  return rows.length;
+}
+
+// Troca o texto de cima e/ou de baixo. O texto anterior fica em events.audit (trilha por certificado)
+// para dar para voltar; o Histórico de modificações recebe só quais textos mudaram.
+export async function setCertificateTexts(filter: Filter, patch: TextPatch, actor: Actor, session: ClientSession) {
+  const keys = Object.keys(patch) as TextKey[];
+  const rows = (await Certificate.find(filter).select(["_id", "eventId", "participantId", ...keys].join(" ")).session(session).lean()) as (Row &
+    Partial<Record<TextKey, string>>)[];
+  if (!rows.length) return 0;
+  await Certificate.updateMany({ _id: { $in: rows.map((row) => row._id as Types.ObjectId) } }, { $set: patch }, { session });
+  const what = keys.map((key) => TEXT_LABELS[key]).join(" e ");
+  const before = new Map(rows.map((row) => [String(row._id), Object.fromEntries(keys.map((key) => [key, row[key] ?? null]))]));
+  await record(rows, "certificate.text", "patch", `alteração do ${what}`, actor, session, (row) =>
+    JSON.stringify({ certificateId: String(row._id), antes: before.get(String(row._id)) }),
+  );
   return rows.length;
 }
 

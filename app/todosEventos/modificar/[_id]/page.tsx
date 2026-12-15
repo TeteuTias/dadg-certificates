@@ -581,7 +581,7 @@ export default function Page({ params }: { params: Promise<{ _id: string }> }) {
                             <ActionCard
                                 icon={<Award size={20} />}
                                 title="Certificados do evento"
-                                description="Editar cores ou excluir certificados em lote"
+                                description="Trocar o texto, editar cores ou excluir certificados em lote"
                                 buttonLabel="Gerenciar certificados"
                                 onClick={() => setShowCertificates(true)}
                             />
