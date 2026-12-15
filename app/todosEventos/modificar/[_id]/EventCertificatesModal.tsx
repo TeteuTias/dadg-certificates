@@ -249,7 +249,7 @@ export default function EventCertificatesModal({
                             <strong style={{ color: "#e0e7ff" }}>{selected.size} selecionados</strong>
                         </div>
 
-                        <div className="participants-table-wrap" style={{ maxHeight: "40vh" }}>
+                        <div className="participants-table-wrap" style={{ maxHeight: "40vh", flexShrink: 0 }}>
                             <table className="participants-table" style={{ minWidth: 0 }}>
                                 <tbody>
                                     {filtered.map((certificate) => {
@@ -299,7 +299,7 @@ export default function EventCertificatesModal({
                             </table>
                         </div>
 
-                        <fieldset style={{ border: "1px solid rgba(255,255,255,0.12)", borderRadius: "1rem", padding: "1rem", color: "#dbeafe" }}>
+                        <fieldset style={{ border: "1px solid rgba(255,255,255,0.12)", borderRadius: "1rem", padding: "1rem", color: "#dbeafe", flexShrink: 0 }}>
                             <legend style={{ padding: "0 0.5rem" }}>Editar texto dos selecionados</legend>
                             <div style={{ display: "grid", gap: "1rem" }}>
                                 {TEXT_FIELDS.map(({ key, label, hint }) => {
@@ -378,7 +378,7 @@ export default function EventCertificatesModal({
                             </p>
                         </fieldset>
 
-                        <fieldset style={{ border: "1px solid rgba(255,255,255,0.12)", borderRadius: "1rem", padding: "1rem", color: "#dbeafe" }}>
+                        <fieldset style={{ border: "1px solid rgba(255,255,255,0.12)", borderRadius: "1rem", padding: "1rem", color: "#dbeafe", flexShrink: 0 }}>
                             <legend style={{ padding: "0 0.5rem" }}>Editar cores dos selecionados</legend>
                             <div style={{ display: "grid", gap: "0.75rem" }}>
                                 {COLOR_FIELDS.map(({ key, label }) => (
