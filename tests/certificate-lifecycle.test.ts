@@ -3,6 +3,7 @@ import test from "node:test";
 import { loadIsolated } from "./helpers/isolated";
 import { applyStyleOverrides, colorPatchToUpdate, parseColorPatch } from "../lib/certificates/style-overrides";
 import { publicCertificate } from "../lib/certificates/public-contract";
+import { parseTextPatch, TEXT_LABELS } from "../lib/certificates/texts";
 
 const eventId = "6af4f4aac68ab2a60b308df9";
 const certId = "6b0e1710059776127bf475d0";
@@ -44,7 +45,7 @@ test("cor própria sobrescreve só a cor do texto do evento", () => {
 });
 
 function eventRoute(count = 1, restoreResult = { affected: 1, skipped: 0 }) {
-  const calls: { op: string; filter: Record<string, unknown> }[] = [];
+  const calls: { op: string; filter: Record<string, unknown>; patch?: unknown }[] = [];
   const route = loadIsolated("app/api/v1/admin/events/[id]/certificates/route.ts", {
     mongoose: { startSession: async () => ({ withTransaction: async (fn: () => Promise<void>) => fn(), endSession: async () => undefined }) },
     "next/server": {},
@@ -53,11 +54,13 @@ function eventRoute(count = 1, restoreResult = { affected: 1, skipped: 0 }) {
     "@/lib/security/gatekeeper": class { async identifyAdmin() { return { sub: "admin-1" }; } },
     "@/lib/models/CertificateModel": { countDocuments: async () => count },
     "@/lib/certificates/style-overrides": { parseColorPatch },
+    "@/lib/certificates/texts": { parseTextPatch },
     "@/lib/certificates/lifecycle": {
       actorFrom: (user: { sub: string }) => ({ id: user.sub, name: "Admin" }),
       revokeCertificates: async (filter: Record<string, unknown>) => (calls.push({ op: "revoke", filter }), 1),
       restoreCertificates: async (filter: Record<string, unknown>) => (calls.push({ op: "restore", filter }), restoreResult),
       setCertificateColors: async (filter: Record<string, unknown>) => (calls.push({ op: "colors", filter }), 1),
+      setCertificateTexts: async (filter: Record<string, unknown>, patch: unknown) => (calls.push({ op: "texts", filter, patch }), 1),
     },
   });
   const post = (body: unknown) =>
@@ -126,6 +129,7 @@ function lifecycleWith(certRows: () => unknown[], participantRows: () => unknown
     "@/lib/certificates/Claim": { CertificateClaim: { deleteMany: async (arg: unknown) => ops.push({ op: "deleteClaims", arg }) } },
     "@/lib/events/Audit": { EventAudit: { insertMany: async (arg: unknown) => ops.push({ op: "audit", arg }) } },
     "./style-overrides": { colorPatchToUpdate },
+    "./texts": { TEXT_LABELS },
   }) as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>;
   const history = () => ops.filter((o) => o.op === "history").map((o) => (o.arg as Record<string, unknown>[])[0]);
   return { lifecycle, ops, history };
@@ -208,4 +212,44 @@ test("apagar de vez só pega excluídos vencidos, limpa pedidos e vínculos e re
   ops.length = 0;
   assert.equal(await lifecycle.purgeExpiredCertificates({}, now), 0);
   assert.deepEqual(ops.map((o) => o.op), ["find"]);
+});
+
+test("parseTextPatch limpa espaços e recusa vazio, campo estranho e texto gigante", () => {
+  assert.deepEqual(parseTextPatch({ frontTopperText: "  Certificamos que\r\n ", frontBottomText: "participou." }), {
+    frontTopperText: "Certificamos que",
+    frontBottomText: "participou.",
+  });
+  for (const bad of [null, [], {}, { frontTopperText: "   " }, { ownerName: "Fulana" }, { frontBottomText: 1 }, { frontBottomText: "x".repeat(3001) }])
+    assert.throws(() => parseTextPatch(bad));
+});
+
+test("trocar texto em lote fica dentro do evento da URL e recusa texto vazio", async () => {
+  const { post, calls } = eventRoute();
+  const ok = await post({ action: "texts", certificateIds: "all", texts: { frontBottomText: "participou como OUVINTE." } });
+  assert.equal(ok.status, 200);
+  assert.deepEqual(calls[0], { op: "texts", filter: { eventId }, patch: { frontBottomText: "participou como OUVINTE." } });
+  assert.equal((await post({ action: "texts", certificateIds: [certId], texts: { frontBottomText: " " } })).status, 400);
+  assert.equal((await post({ action: "texts", certificateIds: [certId], texts: { ownerCpf: "123" } })).status, 400);
+  assert.equal((await post({ action: "texts", certificateIds: [certId] })).status, 400);
+  assert.equal(calls.length, 1);
+});
+
+test("trocar texto grava o novo, guarda o antigo na trilha e não põe o texto no histórico", async () => {
+  const rows = [
+    { _id: certId, eventId, frontTopperText: "Antigo de cima", frontBottomText: "Antigo de baixo" },
+    { _id: "c2", eventId, frontTopperText: "Antigo de cima", frontBottomText: "Outro de baixo" },
+  ];
+  const { lifecycle, ops, history } = lifecycleWith(() => rows);
+  assert.equal(await lifecycle.setCertificateTexts({ eventId }, { frontBottomText: "Novo de baixo" }, admin, {}), 2);
+  const update = ops.find((o) => o.op === "certUpdate")!;
+  assert.deepEqual(update.arg, { _id: { $in: [certId, "c2"] } });
+  assert.deepEqual(update.update, { $set: { frontBottomText: "Novo de baixo" } });
+  const audit = (ops.find((o) => o.op === "audit")!.arg as { action: string; details: string }[]);
+  assert.equal(audit[0].action, "certificate.text");
+  assert.deepEqual(JSON.parse(audit[1].details), { certificateId: "c2", antes: { frontBottomText: "Outro de baixo" } });
+  const [entry] = history();
+  assert.equal(entry.modifiedDocumentType, "event");
+  assert.equal(entry.httpMethods, "patch");
+  assert.match(String(entry.description), /2 certificados .*alteração do texto de baixo/);
+  assert.doesNotMatch(String(entry.description), /Novo de baixo|Outro de baixo/);
 });

@@ -7,6 +7,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 type ColorField = "styleFrontTopperText" | "styleNameText" | "styleFrontBottomText";
 type ColorMode = "keep" | "color" | "reset";
+type TextField = "frontTopperText" | "frontBottomText";
 
 interface EventCertificateRow {
     _id: string;
@@ -15,7 +16,32 @@ interface EventCertificateRow {
     revokedAt?: string;
     purgeAfter?: string;
     styleOverrides?: Partial<Record<ColorField, { color?: string }>>;
+    frontTopperText?: string;
+    frontBottomText?: string;
 }
+
+const TEXT_FIELDS: { key: TextField; label: string; hint: string }[] = [
+    { key: "frontTopperText", label: "Texto de cima", hint: "Vem antes do nome do participante." },
+    { key: "frontBottomText", label: "Texto de baixo", hint: "Vem depois do nome do participante." },
+];
+
+// Texto que mais aparece entre os certificados, para servir de ponto de partida.
+const mostCommon = (rows: EventCertificateRow[], field: TextField) => {
+    const counts = new Map<string, number>();
+    rows.forEach((row) => {
+        const text = row[field];
+        if (text) counts.set(text, (counts.get(text) || 0) + 1);
+    });
+    let best = "";
+    let bestCount = 0;
+    counts.forEach((count, text) => {
+        if (count > bestCount) {
+            best = text;
+            bestCount = count;
+        }
+    });
+    return { text: best, distinct: counts.size };
+};
 
 const COLOR_FIELDS: { key: ColorField; label: string }[] = [
     { key: "styleFrontTopperText", label: "Texto superior" },
@@ -48,6 +74,11 @@ export default function EventCertificatesModal({
     const [message, setMessage] = useState("");
     const [error, setError] = useState("");
     const [confirmDelete, setConfirmDelete] = useState(false);
+    const [texts, setTexts] = useState<Record<TextField, { change: boolean; value: string }>>({
+        frontTopperText: { change: false, value: "" },
+        frontBottomText: { change: false, value: "" },
+    });
+    const [confirmTexts, setConfirmTexts] = useState(false);
     const [colors, setColors] = useState<Record<ColorField, { mode: ColorMode; value: string }>>(() => {
         const initial = (field: ColorField) => {
             const color = event[field]?.color;
@@ -98,6 +129,22 @@ export default function EventCertificatesModal({
     });
     const hasColorChanges = Object.keys(colorPayload).length > 0;
 
+    const textPayload: Partial<Record<TextField, string>> = {};
+    TEXT_FIELDS.forEach(({ key }) => {
+        if (texts[key].change) textPayload[key] = texts[key].value;
+    });
+    const hasTextChanges = Object.keys(textPayload).length > 0;
+    const emptyText = TEXT_FIELDS.some(({ key }) => texts[key].change && !texts[key].value.trim());
+    const textSource = selectedRows.length > 0 ? selectedRows : certificates || [];
+
+    const toggleTextChange = (key: TextField, change: boolean) => {
+        setConfirmTexts(false);
+        setTexts((current) => ({
+            ...current,
+            [key]: { change, value: current[key].value || mostCommon(textSource, key).text },
+        }));
+    };
+
     const toggle = (id: string) => {
         setSelected((current) => {
             const next = new Set(current);
@@ -119,10 +166,10 @@ export default function EventCertificatesModal({
     };
 
     const run = async (
-        action: "revoke" | "restore" | "colors",
+        action: "revoke" | "restore" | "colors" | "texts",
         ids: string[],
         successLabel: string,
-        extra?: { colors: Partial<Record<ColorField, string | null>> },
+        extra?: { colors: Partial<Record<ColorField, string | null>> } | { texts: Partial<Record<TextField, string>> },
     ) => {
         setBusy(true);
         setMessage("");
@@ -251,6 +298,85 @@ export default function EventCertificatesModal({
                                 </tbody>
                             </table>
                         </div>
+
+                        <fieldset style={{ border: "1px solid rgba(255,255,255,0.12)", borderRadius: "1rem", padding: "1rem", color: "#dbeafe" }}>
+                            <legend style={{ padding: "0 0.5rem" }}>Editar texto dos selecionados</legend>
+                            <div style={{ display: "grid", gap: "1rem" }}>
+                                {TEXT_FIELDS.map(({ key, label, hint }) => {
+                                    const { distinct } = mostCommon(textSource, key);
+                                    return (
+                                        <div key={key} style={{ display: "grid", gap: "0.5rem" }}>
+                                            <label style={{ display: "inline-flex", gap: "0.5rem", alignItems: "center" }}>
+                                                <input
+                                                    type="checkbox"
+                                                    checked={texts[key].change}
+                                                    onChange={(e) => toggleTextChange(key, e.target.checked)}
+                                                />
+                                                <strong>Trocar o {label.toLowerCase()}</strong>
+                                                <span style={{ fontSize: "0.85rem", opacity: 0.75 }}>{hint}</span>
+                                            </label>
+                                            {texts[key].change && (
+                                                <>
+                                                    <textarea
+                                                        className="glass-input"
+                                                        aria-label={label}
+                                                        rows={4}
+                                                        maxLength={3000}
+                                                        value={texts[key].value}
+                                                        onChange={(e) => {
+                                                            setConfirmTexts(false);
+                                                            setTexts((current) => ({ ...current, [key]: { change: true, value: e.target.value } }));
+                                                        }}
+                                                        style={{ resize: "vertical", minHeight: "6rem" }}
+                                                    />
+                                                    {distinct > 1 && (
+                                                        <p style={{ fontSize: "0.85rem", color: "#fde68a" }}>
+                                                            Os certificados escolhidos têm {distinct} textos diferentes aqui; todos vão ficar com o texto acima.
+                                                        </p>
+                                                    )}
+                                                </>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                            {!confirmTexts ? (
+                                <button
+                                    type="button"
+                                    className="glass-button glass-button-primary"
+                                    style={{ marginTop: "1rem" }}
+                                    disabled={busy || selected.size === 0 || !hasTextChanges || emptyText}
+                                    onClick={() => setConfirmTexts(true)}
+                                >
+                                    Trocar texto em {selected.size} selecionados
+                                </button>
+                            ) : (
+                                <div style={{ marginTop: "1rem", display: "grid", gap: "0.75rem" }}>
+                                    <p style={{ color: "#fde68a" }}>
+                                        Confirmar: o texto de {selected.size} {selected.size === 1 ? "certificado muda" : "certificados muda"} na hora no site, no PDF e no perfil do aluno. O texto antigo fica guardado no histórico.
+                                    </p>
+                                    <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+                                        <button
+                                            type="button"
+                                            className="glass-button glass-button-primary"
+                                            disabled={busy}
+                                            onClick={() => {
+                                                setConfirmTexts(false);
+                                                run("texts", Array.from(selected), "com o texto trocado", { texts: textPayload });
+                                            }}
+                                        >
+                                            Sim, trocar o texto
+                                        </button>
+                                        <button type="button" className="glass-button" disabled={busy} onClick={() => setConfirmTexts(false)}>
+                                            Cancelar
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+                            <p style={{ marginTop: "0.75rem", fontSize: "0.85rem", opacity: 0.75 }}>
+                                Para trocar em todos, marque &quot;Selecionar todos&quot; lá em cima.
+                            </p>
+                        </fieldset>
 
                         <fieldset style={{ border: "1px solid rgba(255,255,255,0.12)", borderRadius: "1rem", padding: "1rem", color: "#dbeafe" }}>
                             <legend style={{ padding: "0 0.5rem" }}>Editar cores dos selecionados</legend>
