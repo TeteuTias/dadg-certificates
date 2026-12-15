@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown, ClipboardList, Eye, FolderOpen, Link2, Menu, Newspaper, Plus, Sparkles, UsersRound, X } from "lucide-react";
+import { ChevronDown, ClipboardList, Eye, FolderOpen, LifeBuoy, Link2, Menu, Newspaper, Plus, Sparkles, UsersRound, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import "./Header.css";
 
@@ -155,6 +155,9 @@ export default function Header({ role = "admin" }: { role?: "admin" | "operator"
           <div className="header-links is-mobile-open" id="header-navigation">
             <Link href="/presenca" className="header-link">
               Presença
+            </Link>
+            <Link href="/ajuda" className="header-link">
+              Ajuda
             </Link>
             <a href="/auth/logout" className="header-link">
               Sair
@@ -322,6 +325,10 @@ export default function Header({ role = "admin" }: { role?: "admin" | "operator"
             
             <Link href="/configuracoes" className="header-link" onClick={closeNavigation}>
               Configurações
+            </Link>
+
+            <Link href="/ajuda" className="header-link" onClick={closeNavigation}>
+              <LifeBuoy size={16} /> Ajuda
             </Link>
           </div>
         </nav>

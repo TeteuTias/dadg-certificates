@@ -128,6 +128,7 @@ export const API_ROUTE_MAP: RouteConfig[] = [
   admin("^/api/v1/admin/profiles/query$", "POST"),
   admin("^/api/v1/admin/profiles/[0-9a-fA-F]{24}$", "GET"),
   admin("^/api/v1/admin/profiles/[0-9a-fA-F]{24}$", "PATCH"),
+  operator("^/api/v1/ajuda/midia/[a-z0-9][a-z0-9-]{0,80}\\.(mp4|webp|jpg)$", "GET"),
   operator("^/api/v1/events/attendance$", "GET"),
   operator("^/api/v1/events/[0-9a-fA-F]{24}/participants$", "GET"),
   operator("^/api/v1/events/[0-9a-fA-F]{24}/participants$", "POST"),
@@ -187,6 +188,8 @@ export const API_ROUTE_MAP: RouteConfig[] = [
   // selective-processes (checkout) - liberado para user e admin
   // Permite que usuários logados (student) e admin acessem o endpoint de checkout.
   // Páginas da lista de presença, antes da regra ampla do painel administrativo.
+  // Central de Ajuda: administrador e operador (cada um vê só os artigos do seu papel).
+  operator("^/ajuda(/[a-z0-9-]+)?$"),
   operator("^/presenca$"),
   operator("^/todosEventos/[0-9a-fA-F]{24}/presenca$"),
   admin("^/$"),

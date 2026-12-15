@@ -1,0 +1,58 @@
+[
+  {
+    "slug": "criar-um-evento",
+    "titulo": "Criar um evento",
+    "categoria": "Eventos",
+    "papel": "admin",
+    "resumo": "Cadastre um evento novo com nome, cronograma, vagas, carga horária e o modelo do certificado.",
+    "palavras": [
+      "novo evento",
+      "cadastrar evento",
+      "criar evento",
+      "rascunho",
+      "cronograma",
+      "etapa",
+      "carga horaria",
+      "vagas",
+      "template"
+    ],
+    "passos": [
+      {
+        "texto": "No menu, abra Eventos e clique em Criar evento",
+        "imagem": "criar-um-evento-1.webp"
+      },
+      {
+        "texto": "Preencha o nome, o tipo e a descrição do evento",
+        "imagem": "criar-um-evento-2.webp"
+      },
+      {
+        "texto": "Em Status, deixe Rascunho enquanto o evento está sendo preparado",
+        "imagem": "criar-um-evento-3.webp"
+      },
+      {
+        "texto": "Clique em Adicionar etapa e informe o início, o fim e a descrição",
+        "imagem": "criar-um-evento-4.webp"
+      },
+      {
+        "texto": "Informe as vagas e a carga horária do certificado",
+        "imagem": "criar-um-evento-5.webp"
+      },
+      {
+        "texto": "Confira o modelo do certificado e clique em Criar evento",
+        "imagem": "criar-um-evento-6.webp"
+      },
+      {
+        "texto": "Pronto: o evento foi criado e já aparece na lista de eventos",
+        "imagem": "criar-um-evento-7.webp"
+      }
+    ],
+    "dicas": [
+      "Comece em Rascunho: o evento fica escondido do site até você mudar o status.",
+      "A carga horária pode ficar para depois, mas é obrigatória para liberar certificados pela presença.",
+      "Para evento pago, ligue Evento pago e informe o valor."
+    ],
+    "video": "criar-um-evento.mp4",
+    "poster": "criar-um-evento-capa.webp",
+    "duracao": 50.4
+  }
+]
