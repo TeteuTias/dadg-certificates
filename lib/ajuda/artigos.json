@@ -1,5 +1,88 @@
 [
   {
+    "slug": "entrar-no-painel",
+    "titulo": "Entrar no painel",
+    "categoria": "Primeiros passos",
+    "papel": "operador",
+    "resumo": "Acesse o painel de certificados com a sua conta do DADG.",
+    "palavras": [
+      "login",
+      "entrar",
+      "acesso",
+      "senha",
+      "conta",
+      "sair",
+      "acesso nao autorizado"
+    ],
+    "passos": [
+      {
+        "texto": "Abra o endereço certificados.dadg.com.br no navegador do computador ou do celular.",
+        "imagem": "entrar-no-painel-1.webp"
+      },
+      {
+        "texto": "Na tela de login do DADG, entre com o e-mail e a senha da sua conta (ou clique em Entrar com Google, se a sua conta for do Google). Esqueceu a senha? Use Esqueci minha senha.",
+        "imagem": "entrar-no-painel-2.webp"
+      },
+      {
+        "texto": "Pronto: você cai na página inicial do painel, com os atalhos para cada área.",
+        "imagem": "entrar-no-painel-3.webp"
+      }
+    ],
+    "dicas": [
+      "Quem é operador de presença entra direto na tela Presença e vê só o que precisa para registrar entradas e saídas.",
+      "Se aparecer \"Acesso não autorizado\", a sua conta ainda não tem permissão no painel: peça para a diretoria liberar.",
+      "Para sair, use o link Sair no topo (operador) ou abra certificados.dadg.com.br/auth/logout."
+    ],
+    "video": "entrar-no-painel.mp4",
+    "poster": "entrar-no-painel-capa.webp",
+    "duracao": 16.7
+  },
+  {
+    "slug": "conhecer-o-painel",
+    "titulo": "Conhecer a página inicial e o menu",
+    "categoria": "Primeiros passos",
+    "papel": "admin",
+    "resumo": "Veja onde fica cada área do painel: certificados, eventos, presença, avisos, ouvidoria e mais.",
+    "palavras": [
+      "menu",
+      "inicio",
+      "home",
+      "pagina inicial",
+      "navegar",
+      "onde fica",
+      "atalhos"
+    ],
+    "passos": [
+      {
+        "texto": "A página inicial (Home) mostra um cartão para cada área do painel: Certificados, Usuários, Ouvidoria, CLAM, Avisos, Histórico e Eventos.",
+        "imagem": "conhecer-o-painel-1.webp"
+      },
+      {
+        "texto": "No menu do topo, Certificados abre: Ver certificados, Criar certificado e Vínculos de certificados.",
+        "imagem": "conhecer-o-painel-2.webp"
+      },
+      {
+        "texto": "Eventos abre: Ver eventos e Criar evento. É pela lista de eventos que você chega na presença e nos certificados de cada evento.",
+        "imagem": "conhecer-o-painel-3.webp"
+      },
+      {
+        "texto": "Os outros itens do menu levam direto a cada área: Blog, CLAM, Avisos, Ouvidoria, Usuários, Historico e Configurações.",
+        "imagem": "conhecer-o-painel-4.webp"
+      },
+      {
+        "texto": "E em Ajuda fica a Central de Ajuda, com o passo a passo de cada função em vídeo e em texto.",
+        "imagem": "conhecer-o-painel-5.webp"
+      }
+    ],
+    "dicas": [
+      "O menu do topo aparece em todas as páginas. No celular, toque em Menu para abrir.",
+      "A lista de presença de um evento fica em Eventos > Ver eventos > Lista de Presença."
+    ],
+    "video": "conhecer-o-painel.mp4",
+    "poster": "conhecer-o-painel-capa.webp",
+    "duracao": 29.1
+  },
+  {
     "slug": "criar-um-evento",
     "titulo": "Criar um evento",
     "categoria": "Eventos",
@@ -18,31 +101,31 @@
     ],
     "passos": [
       {
-        "texto": "No menu, abra Eventos e clique em Criar evento",
+        "texto": "No menu do topo, abra Eventos e clique em Criar evento.",
         "imagem": "criar-um-evento-1.webp"
       },
       {
-        "texto": "Preencha o nome, o tipo e a descrição do evento",
+        "texto": "Em Informacoes basicas, preencha o nome do evento, o tipo (palestra, workshop, aula...) e uma descrição curta.",
         "imagem": "criar-um-evento-2.webp"
       },
       {
-        "texto": "Em Status, deixe Rascunho enquanto o evento está sendo preparado",
+        "texto": "Em Status e cronograma, escolha Rascunho enquanto prepara o evento: ele fica oculto do público. As outras opções abrem ou fecham as inscrições no site.",
         "imagem": "criar-um-evento-3.webp"
       },
       {
-        "texto": "Clique em Adicionar etapa e informe o início, o fim e a descrição",
+        "texto": "Clique em Adicionar etapa e informe o início, o fim e a descrição de cada etapa do cronograma. A presença é registrada por etapa.",
         "imagem": "criar-um-evento-4.webp"
       },
       {
-        "texto": "Informe as vagas e a carga horária do certificado",
+        "texto": "Em Regras e disponibilidade, informe a quantidade máxima de participantes e a carga horária que vai aparecer no certificado.",
         "imagem": "criar-um-evento-5.webp"
       },
       {
-        "texto": "Confira o modelo do certificado e clique em Criar evento",
+        "texto": "Em Templates do certificado, confira o modelo da frente (e o do verso, se tiver). Depois clique em Criar evento.",
         "imagem": "criar-um-evento-6.webp"
       },
       {
-        "texto": "Pronto: o evento foi criado e já aparece na lista de eventos",
+        "texto": "Pronto: o evento foi criado. Ele aparece em Eventos > Ver eventos, onde você edita o resto.",
         "imagem": "criar-um-evento-7.webp"
       }
     ],
@@ -53,6 +136,2236 @@
     ],
     "video": "criar-um-evento.mp4",
     "poster": "criar-um-evento-capa.webp",
-    "duracao": 50.4
+    "duracao": 59.2
+  },
+  {
+    "slug": "encontrar-e-abrir-um-evento",
+    "titulo": "Encontrar e abrir um evento",
+    "categoria": "Eventos",
+    "papel": "admin",
+    "resumo": "Ache um evento pela busca da lista de eventos e abra a gestão dele.",
+    "palavras": [
+      "ver eventos",
+      "lista de eventos",
+      "buscar evento",
+      "pesquisar evento",
+      "editar evento",
+      "abrir evento",
+      "id do evento",
+      "resumo"
+    ],
+    "passos": [
+      {
+        "texto": "No menu do topo, abra Eventos e clique em Ver eventos. A página Todos os eventos lista todos os eventos cadastrados.",
+        "imagem": "encontrar-e-abrir-um-evento-1.webp"
+      },
+      {
+        "texto": "No campo Pesquisar por nome, descricao ou ID..., digite o nome do evento (ou o ID). A lista filtra sozinha.",
+        "imagem": "encontrar-e-abrir-um-evento-2.webp"
+      },
+      {
+        "texto": "O cartão do evento mostra o ID, o nome, a descrição, o status, os participantes (inscritos/vagas) e se o evento é pago ou gratuito.",
+        "imagem": "encontrar-e-abrir-um-evento-3.webp"
+      },
+      {
+        "texto": "Clique em Editar evento. A página Gestao de evento abre (em uma aba nova).",
+        "imagem": "encontrar-e-abrir-um-evento-4.webp"
+      },
+      {
+        "texto": "A tela abre no Resumo: tipo, participantes, pagamento, status e o ID do evento.",
+        "imagem": "encontrar-e-abrir-um-evento-5.webp"
+      },
+      {
+        "texto": "À direita ficam os atalhos: Abrir configuracoes, Abrir editor (editor visual), Ver inscritos e Gerenciar certificados. O botão Configuracoes, no topo, alterna entre o Resumo e as configurações.",
+        "imagem": "encontrar-e-abrir-um-evento-6.webp"
+      }
+    ],
+    "dicas": [
+      "A busca aceita o nome, um trecho da descrição ou o ID do evento.",
+      "Os botões do cartão (Editar evento, Lista de Presença, Ver certificados) abrem em uma aba nova.",
+      "Na lista, o chip mostra Inscricoes fechadas também para eventos em Rascunho."
+    ],
+    "video": "encontrar-e-abrir-um-evento.mp4",
+    "poster": "encontrar-e-abrir-um-evento-capa.webp",
+    "duracao": 30
+  },
+  {
+    "slug": "editar-dados-do-evento",
+    "titulo": "Editar nome, tipo e descrição do evento",
+    "categoria": "Eventos",
+    "papel": "admin",
+    "resumo": "Corrija o nome, o tipo ou a descrição de um evento já criado, salvando campo por campo.",
+    "palavras": [
+      "editar evento",
+      "alterar nome",
+      "mudar descricao",
+      "tipo de evento",
+      "configuracoes do evento",
+      "informacoes basicas",
+      "salvar campo",
+      "corrigir evento"
+    ],
+    "passos": [
+      {
+        "texto": "Abra o evento (Eventos > Ver eventos > Editar evento) e clique em Configuracoes, no topo da página.",
+        "imagem": "editar-dados-do-evento-1.webp"
+      },
+      {
+        "texto": "Em Informacoes basicas ficam o Nome do evento, o Tipo de evento e a Descrição. Altere o que precisar.",
+        "imagem": "editar-dados-do-evento-2.webp"
+      },
+      {
+        "texto": "Ao mudar um campo, aparece o botão Salvar no canto dele. Clique em Salvar.",
+        "imagem": "editar-dados-do-evento-3.webp"
+      },
+      {
+        "texto": "A mensagem Campo salvo com sucesso confirma a alteração. Clique em Fechar.",
+        "imagem": "editar-dados-do-evento-4.webp"
+      },
+      {
+        "texto": "Para mudar a descrição, edite o texto e clique no Salvar do campo Descrição.",
+        "imagem": "editar-dados-do-evento-5.webp"
+      },
+      {
+        "texto": "Pronto: cada campo salvo já vale. O Resumo rapido, à esquerda, mostra os dados atualizados.",
+        "imagem": "editar-dados-do-evento-6.webp"
+      }
+    ],
+    "dicas": [
+      "Cada campo tem o seu próprio botão Salvar, que só aparece depois que você muda o campo.",
+      "Mudanças nos dados do evento não aparecem no Historico."
+    ],
+    "video": "editar-dados-do-evento.mp4",
+    "poster": "editar-dados-do-evento-capa.webp",
+    "duracao": 36.4
+  },
+  {
+    "slug": "status-e-cronograma",
+    "titulo": "Mudar o status e o cronograma",
+    "categoria": "Eventos",
+    "papel": "admin",
+    "resumo": "Escolha o status do evento (rascunho, inscrições abertas ou fechadas, apenas certificados) e monte as etapas do cronograma.",
+    "palavras": [
+      "status do evento",
+      "publicar evento",
+      "rascunho",
+      "inscricoes abertas",
+      "inscricoes fechadas",
+      "apenas certificados",
+      "cronograma",
+      "etapa",
+      "periodo de inscricoes",
+      "salvar status"
+    ],
+    "passos": [
+      {
+        "texto": "Na gestão do evento, clique em Configuracoes e desça até a seção Status e cronograma.",
+        "imagem": "status-e-cronograma-1.webp"
+      },
+      {
+        "texto": "Rascunho: o evento fica oculto do público, bom para preparar dados e templates.",
+        "imagem": "status-e-cronograma-2.webp"
+      },
+      {
+        "texto": "Inscricoes abertas: o evento aparece no site e aceita inscrições dentro do Periodo de inscricoes.",
+        "imagem": "status-e-cronograma-3.webp"
+      },
+      {
+        "texto": "Inscricoes fechadas: o evento continua publicado, mas não aceita novas inscrições.",
+        "imagem": "status-e-cronograma-4.webp"
+      },
+      {
+        "texto": "Apenas certificados: o evento serve só para emitir e consultar certificados.",
+        "imagem": "status-e-cronograma-5.webp"
+      },
+      {
+        "texto": "No Cronograma do evento, clique em Adicionar etapa para criar mais uma etapa. A presença é registrada por etapa.",
+        "imagem": "status-e-cronograma-6.webp"
+      },
+      {
+        "texto": "Informe o Inicio, o Fim e a Descricao da etapa. As etapas são ordenadas pela data.",
+        "imagem": "status-e-cronograma-7.webp"
+      },
+      {
+        "texto": "Confira o status escolhido (aqui, Rascunho) e clique em Salvar status, no alto da seção.",
+        "imagem": "status-e-cronograma-8.webp"
+      },
+      {
+        "texto": "Pronto: a mensagem Status salvo com sucesso confirma. Clique em Fechar.",
+        "imagem": "status-e-cronograma-9.webp"
+      }
+    ],
+    "dicas": [
+      "Qualquer status diferente de Rascunho deixa o evento visível no site assim que você clica em Salvar status.",
+      "Inscricoes abertas exige o período de inscrições, pelo menos uma etapa e o fim das inscrições até o início da primeira etapa.",
+      "Uma etapa não pode cruzar com outra, e o fim precisa ser depois do início."
+    ],
+    "video": "status-e-cronograma.mp4",
+    "poster": "status-e-cronograma-capa.webp",
+    "duracao": 46.4
+  },
+  {
+    "slug": "vagas-carga-horaria-e-presenca-minima",
+    "titulo": "Vagas, carga horária e presença mínima",
+    "categoria": "Eventos",
+    "papel": "admin",
+    "resumo": "Ajuste o número de vagas, a carga horária do certificado e a presença mínima exigida para receber o certificado.",
+    "palavras": [
+      "vagas",
+      "maximo de participantes",
+      "capacidade",
+      "carga horaria",
+      "horas do certificado",
+      "presenca minima",
+      "porcentagem",
+      "frequencia",
+      "regras e disponibilidade"
+    ],
+    "passos": [
+      {
+        "texto": "Na gestão do evento, clique em Configuracoes e desça até a seção Regras e disponibilidade.",
+        "imagem": "vagas-carga-horaria-e-presenca-minima-1.webp"
+      },
+      {
+        "texto": "Em Maximo de participantes, informe o novo número de vagas e clique no Salvar do campo. A mensagem Campo salvo com sucesso confirma; clique em Fechar.",
+        "imagem": "vagas-carga-horaria-e-presenca-minima-2.webp"
+      },
+      {
+        "texto": "Em Carga horaria do certificado, escreva como deve aparecer no certificado (ex.: 8 horas) e clique em Salvar.",
+        "imagem": "vagas-carga-horaria-e-presenca-minima-3.webp"
+      },
+      {
+        "texto": "Em Presenca minima para certificado (%), informe a porcentagem das etapas que a pessoa precisa cumprir (com entrada e saída) e clique em Salvar.",
+        "imagem": "vagas-carga-horaria-e-presenca-minima-4.webp"
+      },
+      {
+        "texto": "Pronto: cada campo salvo já vale para o evento.",
+        "imagem": "vagas-carga-horaria-e-presenca-minima-5.webp"
+      }
+    ],
+    "dicas": [
+      "A carga horária entra na frase do certificado: com carga horaria de ... Ela é obrigatória para liberar certificados pela presença.",
+      "A presença mínima é a porcentagem das etapas com entrada e saída registradas (de 1 a 100). 100 exige todas as etapas.",
+      "Não dá para deixar menos vagas do que o número de inscritos, nem mudar o preço de um evento que já tem inscrições."
+    ],
+    "video": "vagas-carga-horaria-e-presenca-minima.mp4",
+    "poster": "vagas-carga-horaria-e-presenca-minima-capa.webp",
+    "duracao": 37.8
+  },
+  {
+    "slug": "modelo-do-certificado",
+    "titulo": "Escolher o modelo (template) do certificado",
+    "categoria": "Eventos",
+    "papel": "admin",
+    "resumo": "Defina a imagem de fundo da frente e do verso dos certificados do evento.",
+    "palavras": [
+      "template",
+      "modelo do certificado",
+      "fundo do certificado",
+      "frente",
+      "verso",
+      "imagem do certificado",
+      "arte do certificado",
+      "trocar modelo"
+    ],
+    "passos": [
+      {
+        "texto": "Na gestão do evento, clique em Configuracoes e desça até a seção Templates.",
+        "imagem": "modelo-do-certificado-1.webp"
+      },
+      {
+        "texto": "Em Template da frente, escreva o nome (ou o caminho) do arquivo do modelo que vai no fundo do certificado.",
+        "imagem": "modelo-do-certificado-2.webp"
+      },
+      {
+        "texto": "Clique no Salvar do campo. Se o certificado tiver verso, faça o mesmo em Template do verso.",
+        "imagem": "modelo-do-certificado-3.webp"
+      },
+      {
+        "texto": "Para conferir como ficou, feche a mensagem e clique em Editor visual, na coluna da esquerda.",
+        "imagem": "modelo-do-certificado-4.webp"
+      },
+      {
+        "texto": "Pronto: a prévia do certificado já usa o modelo novo.",
+        "imagem": "modelo-do-certificado-5.webp"
+      }
+    ],
+    "dicas": [
+      "O padrão de evento novo é template04.png.",
+      "O Template do verso pode ficar vazio quando o certificado não tiver verso.",
+      "Confira o resultado no Editor visual antes de emitir os certificados."
+    ],
+    "video": "modelo-do-certificado.mp4",
+    "poster": "modelo-do-certificado-capa.webp",
+    "duracao": 30.6
+  },
+  {
+    "slug": "editor-visual",
+    "titulo": "Ajustar posição, tamanho e cor no editor visual",
+    "categoria": "Eventos",
+    "papel": "admin",
+    "resumo": "Ajuste onde ficam os textos do certificado, o tamanho das letras e as cores, vendo a prévia na hora.",
+    "palavras": [
+      "editor visual",
+      "posicao do texto",
+      "tamanho da fonte",
+      "cor do nome",
+      "estilo do certificado",
+      "previa",
+      "layout do certificado",
+      "salvar estilos"
+    ],
+    "passos": [
+      {
+        "texto": "Na gestão do evento (Resumo), clique em Abrir editor, no cartão Editor visual.",
+        "imagem": "editor-visual-1.webp"
+      },
+      {
+        "texto": "À direita fica a prévia do certificado, com o modelo (template) do evento. À esquerda, os ajustes.",
+        "imagem": "editor-visual-2.webp"
+      },
+      {
+        "texto": "Na seção Nome, mude o Tamanho (ex.: 72px) e a Cor do nome do participante. A prévia muda na hora.",
+        "imagem": "editor-visual-3.webp"
+      },
+      {
+        "texto": "Na seção Texto superior, ajuste o Tamanho e a Cor da frase de cima (Certificamos que). O Texto de teste serve só para a prévia.",
+        "imagem": "editor-visual-4.webp"
+      },
+      {
+        "texto": "Na seção Posicao geral, use Largura, Top e Left para mover o bloco de textos dentro do certificado.",
+        "imagem": "editor-visual-5.webp"
+      },
+      {
+        "texto": "Quando a prévia estiver boa, clique em Salvar estilos, no topo.",
+        "imagem": "editor-visual-6.webp"
+      },
+      {
+        "texto": "Pronto: a mensagem Estilos salvos com sucesso confirma. Os certificados do evento passam a usar esse visual.",
+        "imagem": "editor-visual-7.webp"
+      }
+    ],
+    "dicas": [
+      "O Texto de teste serve só para a prévia; o texto de cada certificado é definido na emissão.",
+      "Os estilos salvos valem para todos os certificados do evento que usam o estilo do evento.",
+      "Medidas aceitam px ou %, como no CSS (ex.: 60px, 40%)."
+    ],
+    "video": "editor-visual.mp4",
+    "poster": "editor-visual-capa.webp",
+    "duracao": 34.1
+  },
+  {
+    "slug": "modo-declaracao",
+    "titulo": "Usar o Modo Declaração",
+    "categoria": "Eventos",
+    "papel": "admin",
+    "resumo": "Troque o certificado com arte por uma declaração formal de comparecimento, baseada na descrição do evento.",
+    "palavras": [
+      "modo declaracao",
+      "declaracao",
+      "declaracao de comparecimento",
+      "declaracao de presenca",
+      "sem layout",
+      "pdf",
+      "descricao do evento"
+    ],
+    "passos": [
+      {
+        "texto": "Na gestão do evento, clique em Configuracoes. O Modo Declaração fica no fim de Informacoes basicas.",
+        "imagem": "modo-declaracao-1.webp"
+      },
+      {
+        "texto": "O Modo Declaração troca o PDF do certificado por uma declaração formal de presença, escrita a partir da Descrição do evento. Confira a descrição antes.",
+        "imagem": "modo-declaracao-2.webp"
+      },
+      {
+        "texto": "Clique em Ativado.",
+        "imagem": "modo-declaracao-3.webp"
+      },
+      {
+        "texto": "Clique no Salvar do cartão. A mudança vale para todos os certificados do evento.",
+        "imagem": "modo-declaracao-4.webp"
+      },
+      {
+        "texto": "Pronto: o Modo Declaração está ativado. Para voltar ao certificado com arte, escolha Desativado e salve de novo.",
+        "imagem": "modo-declaracao-5.webp"
+      }
+    ],
+    "dicas": [
+      "A declaração usa 100% o texto da Descrição do evento: revise a descrição antes de ativar.",
+      "A mudança vale para TODOS os certificados do evento.",
+      "Para voltar ao certificado com arte, escolha Desativado e clique em Salvar."
+    ],
+    "video": "modo-declaracao.mp4",
+    "poster": "modo-declaracao-capa.webp",
+    "duracao": 25.3
+  },
+  {
+    "slug": "ver-inscritos",
+    "titulo": "Ver quem se inscreveu",
+    "categoria": "Inscrições e pagamentos",
+    "papel": "admin",
+    "resumo": "Veja a lista de inscritos de um evento, com nome, e-mail e CPF, pela Lista de Presença.",
+    "palavras": [
+      "inscritos",
+      "participantes",
+      "lista de inscritos",
+      "quem se inscreveu",
+      "ver inscritos",
+      "inscricoes",
+      "buscar inscrito",
+      "lista de presenca"
+    ],
+    "passos": [
+      {
+        "texto": "No menu do topo, abra Eventos e clique em Ver eventos.",
+        "imagem": "ver-inscritos-1.webp"
+      },
+      {
+        "texto": "Busque o evento pelo nome e, no cartão dele, clique em Lista de Presença.",
+        "imagem": "ver-inscritos-2.webp"
+      },
+      {
+        "texto": "No alto, o cartão Inscritos mostra o total de inscrições confirmadas do evento.",
+        "imagem": "ver-inscritos-3.webp"
+      },
+      {
+        "texto": "Desça até a lista: cada inscrito aparece com nome, e-mail e CPF parcial. Clique em Todos para ver todos os inscritos.",
+        "imagem": "ver-inscritos-4.webp"
+      }
+    ],
+    "dicas": [
+      "O cartão Inscritos mostra o total; a lista mostra cada pessoa com e-mail e CPF parcial.",
+      "Use Todos, Presentes e Ausentes para filtrar, e a busca para achar alguém por nome, e-mail ou CPF completo."
+    ],
+    "video": "ver-inscritos.mp4",
+    "poster": "ver-inscritos-capa.webp",
+    "duracao": 29
+  },
+  {
+    "slug": "conferir-pagamentos",
+    "titulo": "Conferir pagamentos de um evento",
+    "categoria": "Inscrições e pagamentos",
+    "papel": "admin",
+    "resumo": "Veja as cobranças de um evento pago e use Conferir no provedor para atualizar a situação de cada uma.",
+    "palavras": [
+      "pagamento",
+      "cobrança",
+      "mercado pago",
+      "provedor",
+      "conferir",
+      "pix",
+      "inscrição paga",
+      "estorno",
+      "pedido"
+    ],
+    "passos": [
+      {
+        "texto": "Dentro da lista de presença do evento, clique em Pagamentos. A tela Pagamentos de eventos lista as cobranças do evento.",
+        "imagem": "conferir-pagamentos-1.webp"
+      },
+      {
+        "texto": "Cada cobrança mostra o título, a situação (PAID, PENDING, CANCELLED, REVIEW...) e o valor. Quando há um aviso de revisão, ele aparece logo abaixo.",
+        "imagem": "conferir-pagamentos-2.webp"
+      },
+      {
+        "texto": "Na cobrança pendente, clique em Conferir no provedor. O painel consulta o Mercado Pago e atualiza a situação.",
+        "imagem": "conferir-pagamentos-3.webp"
+      },
+      {
+        "texto": "A mensagem Pagamento conferido com o provedor confirma a conferência, e a lista é recarregada com a situação atualizada.",
+        "imagem": "conferir-pagamentos-4.webp"
+      }
+    ],
+    "dicas": [
+      "Conferir no provedor consulta o Mercado Pago. Se a reserva já venceu, a cobrança é encerrada e a inscrição, cancelada (se a pessoa não tiver presença nem certificado).",
+      "A conferência não devolve dinheiro. Para uma cobrança paga, faça o estorno no provedor e depois confira aqui; presença e certificados exigem revisão manual.",
+      "Essa tela abre pelo botão Pagamentos dentro da lista de presença do evento."
+    ],
+    "video": "conferir-pagamentos.mp4",
+    "poster": "conferir-pagamentos-capa.webp",
+    "duracao": 21.1
+  },
+  {
+    "slug": "cancelar-inscricao",
+    "titulo": "Cancelar a inscrição de um participante",
+    "categoria": "Inscrições e pagamentos",
+    "papel": "admin",
+    "resumo": "Cancele a inscrição de uma pessoa pela lista de presença, informando o motivo; a vaga é liberada.",
+    "palavras": [
+      "cancelar inscricao",
+      "desinscrever",
+      "remover inscrito",
+      "liberar vaga",
+      "motivo do cancelamento",
+      "excluir participante",
+      "lista de presenca"
+    ],
+    "passos": [
+      {
+        "texto": "Em Eventos > Ver eventos, clique em Lista de Presença no evento e busque a pessoa pelo nome, e-mail ou CPF completo.",
+        "imagem": "cancelar-inscricao-1.webp"
+      },
+      {
+        "texto": "Na linha da pessoa, clique em Cancelar inscrição. O navegador pede o motivo do cancelamento (obrigatório): escreva o motivo e clique em OK.",
+        "imagem": "cancelar-inscricao-2.webp"
+      },
+      {
+        "texto": "Pronto: a pessoa sai da lista de inscritos, a vaga é liberada e a presença registrada não gera certificado.",
+        "imagem": "cancelar-inscricao-3.webp"
+      }
+    ],
+    "dicas": [
+      "O motivo é obrigatório (de 3 a 300 caracteres).",
+      "Inscrição paga não é cancelada por aqui: faça o estorno no Mercado Pago.",
+      "Quem já tem certificado emitido não mostra o botão Cancelar inscrição. Para voltar, a pessoa precisa se inscrever de novo."
+    ],
+    "video": "cancelar-inscricao.mp4",
+    "poster": "cancelar-inscricao-capa.webp",
+    "duracao": 20
+  },
+  {
+    "slug": "abrir-a-lista-de-presenca",
+    "titulo": "Abrir a lista de presença",
+    "categoria": "Presença",
+    "papel": "operador",
+    "resumo": "Escolha o evento na página Presença e abra a lista para registrar entradas e saídas.",
+    "palavras": [
+      "presenca",
+      "lista de presenca",
+      "abrir lista",
+      "escolher evento",
+      "operador",
+      "etapa",
+      "check-in",
+      "inscritos presentes ausentes"
+    ],
+    "passos": [
+      {
+        "texto": "Entre no painel. Para o operador de presença, a página Presença abre direto (no menu, Presença). Ela lista os eventos publicados com cronograma, com as datas e as etapas.",
+        "imagem": "abrir-a-lista-de-presenca-1.webp"
+      },
+      {
+        "texto": "Clique em Abrir lista no evento.",
+        "imagem": "abrir-a-lista-de-presenca-2.webp"
+      },
+      {
+        "texto": "Em Etapa do cronograma, escolha a etapa. Entradas, saídas e contadores valem para a etapa escolhida.",
+        "imagem": "abrir-a-lista-de-presenca-3.webp"
+      },
+      {
+        "texto": "Os cartões mostram quantos estão Inscritos, Presentes e Ausentes, e a Frequência da etapa.",
+        "imagem": "abrir-a-lista-de-presenca-4.webp"
+      },
+      {
+        "texto": "Mais abaixo ficam o Leitor de QR Code e a lista de inscritos, com filtros (Todos, Presentes, Ausentes) e busca por nome, e-mail ou CPF completo.",
+        "imagem": "abrir-a-lista-de-presenca-5.webp"
+      }
+    ],
+    "dicas": [
+      "Na página Presença aparecem os eventos publicados que têm cronograma. Eventos em Rascunho não aparecem.",
+      "O administrador também chega à lista pelo botão Lista de Presença, em Eventos > Ver eventos.",
+      "Os contadores e as entradas valem para a etapa escolhida em Etapa do cronograma."
+    ],
+    "video": "abrir-a-lista-de-presenca.mp4",
+    "poster": "abrir-a-lista-de-presenca-capa.webp",
+    "duracao": 23.3
+  },
+  {
+    "slug": "registrar-presenca-pelo-qr-code",
+    "titulo": "Registrar presença lendo o QR Code",
+    "categoria": "Presença",
+    "papel": "operador",
+    "resumo": "Abra a câmera na lista de presença e leia o QR Code pessoal do aluno para registrar a entrada ou a saída.",
+    "palavras": [
+      "qr code",
+      "ler qr code",
+      "camera",
+      "check-in",
+      "check-out",
+      "entrada",
+      "saida",
+      "leitor",
+      "escanear",
+      "presenca"
+    ],
+    "passos": [
+      {
+        "texto": "Na Lista de Presença, vá ao Leitor de QR Code e escolha o modo: Check-in (Entrada) na chegada ou Check-out (Saída) na saída.",
+        "imagem": "registrar-presenca-pelo-qr-code-1.webp"
+      },
+      {
+        "texto": "Clique em Abrir câmera. Na primeira vez, o navegador pede permissão para usar a câmera: permita.",
+        "imagem": "registrar-presenca-pelo-qr-code-2.webp"
+      },
+      {
+        "texto": "Aponte a câmera para o QR Code pessoal do aluno (em Meu perfil, no site). A leitura é automática.",
+        "imagem": "registrar-presenca-pelo-qr-code-3.webp"
+      },
+      {
+        "texto": "Pronto: aparece Presença Confirmada! com o nome e o e-mail do aluno, e a lista é atualizada. Clique em Escanear próximo para ler o QR seguinte.",
+        "imagem": "registrar-presenca-pelo-qr-code-4.webp"
+      },
+      {
+        "texto": "Clique em Escanear próximo para ler o QR Code do aluno seguinte.",
+        "imagem": "registrar-presenca-pelo-qr-code-5.webp"
+      }
+    ],
+    "dicas": [
+      "O QR Code é o pessoal do aluno, em Meu perfil no site do DADG.",
+      "Escolha Check-in (Entrada) ou Check-out (Saída) antes de ler. A saída só é aceita depois da entrada.",
+      "Se o aluno não tiver inscrição, use Adicionar sem QR."
+    ],
+    "video": "registrar-presenca-pelo-qr-code.mp4",
+    "poster": "registrar-presenca-pelo-qr-code-capa.webp",
+    "duracao": 22.1
+  },
+  {
+    "slug": "entrada-e-saida-manual",
+    "titulo": "Registrar entrada e saída manualmente",
+    "categoria": "Presença",
+    "papel": "operador",
+    "resumo": "Registre a entrada e a saída de um participante pela lista, sem ler o QR Code.",
+    "palavras": [
+      "check-in manual",
+      "saida manual",
+      "entrada manual",
+      "registrar entrada",
+      "registrar saida",
+      "presenca manual",
+      "sem qr code",
+      "checkout"
+    ],
+    "passos": [
+      {
+        "texto": "Na Lista de Presença do evento, confira a etapa e digite o nome, o e-mail ou o CPF completo da pessoa na busca.",
+        "imagem": "entrada-e-saida-manual-1.webp"
+      },
+      {
+        "texto": "Clique em Check-in manual. O navegador pergunta Confirmar entrada de ...? Clique em OK.",
+        "imagem": "entrada-e-saida-manual-2.webp"
+      },
+      {
+        "texto": "A entrada fica registrada com o horário, e os contadores de Presentes e Ausentes mudam.",
+        "imagem": "entrada-e-saida-manual-3.webp"
+      },
+      {
+        "texto": "Quando a pessoa for embora, clique em Saída manual e confirme com OK.",
+        "imagem": "entrada-e-saida-manual-4.webp"
+      },
+      {
+        "texto": "Pronto: a etapa tem entrada e saída registradas, e passa a contar para o certificado.",
+        "imagem": "entrada-e-saida-manual-5.webp"
+      }
+    ],
+    "dicas": [
+      "Para o certificado, conta a etapa com entrada E saída registradas.",
+      "A entrada e a saída valem para a etapa escolhida em Etapa do cronograma.",
+      "A busca por CPF só encontra com o CPF completo."
+    ],
+    "video": "entrada-e-saida-manual.mp4",
+    "poster": "entrada-e-saida-manual-capa.webp",
+    "duracao": 26.9
+  },
+  {
+    "slug": "adicionar-pessoa-sem-qr-code",
+    "titulo": "Adicionar pessoa sem QR Code",
+    "categoria": "Presença",
+    "papel": "operador",
+    "resumo": "Registre na lista de presença alguém que não se inscreveu antes, já com a entrada confirmada.",
+    "palavras": [
+      "adicionar sem qr",
+      "sem qr code",
+      "pessoa sem inscricao",
+      "inscrever na hora",
+      "walk-in",
+      "adicionar participante",
+      "lista de presenca",
+      "confirmar presenca"
+    ],
+    "passos": [
+      {
+        "texto": "Abra a Lista de Presença do evento e clique em Adicionar sem QR, no alto da página.",
+        "imagem": "adicionar-pessoa-sem-qr-code-1.webp"
+      },
+      {
+        "texto": "Preencha Nome completo, E-mail e CPF da pessoa. Os três são obrigatórios.",
+        "imagem": "adicionar-pessoa-sem-qr-code-2.webp"
+      },
+      {
+        "texto": "Clique em Confirmar Presença.",
+        "imagem": "adicionar-pessoa-sem-qr-code-3.webp"
+      },
+      {
+        "texto": "Pronto: a pessoa aparece na lista com a entrada registrada, e os contadores (Inscritos, Presentes) são atualizados.",
+        "imagem": "adicionar-pessoa-sem-qr-code-4.webp"
+      }
+    ],
+    "dicas": [
+      "A pessoa entra já com a presença confirmada na etapa escolhida e conta como inscrita.",
+      "Não funciona em evento pago, e não aceita e-mail ou CPF que já tenha inscrição no evento.",
+      "Nenhum e-mail é enviado para a pessoa."
+    ],
+    "video": "adicionar-pessoa-sem-qr-code.mp4",
+    "poster": "adicionar-pessoa-sem-qr-code-capa.webp",
+    "duracao": 25.2
+  },
+  {
+    "slug": "remover-uma-presenca",
+    "titulo": "Remover uma presença",
+    "categoria": "Presença",
+    "papel": "operador",
+    "resumo": "Apague a entrada e a saída registradas por engano para uma pessoa na etapa escolhida.",
+    "palavras": [
+      "remover presenca",
+      "apagar presenca",
+      "desfazer check-in",
+      "check-in errado",
+      "presenca por engano",
+      "corrigir presenca",
+      "ausente"
+    ],
+    "passos": [
+      {
+        "texto": "Na Lista de Presença do evento, confira a etapa e busque a pessoa pelo nome, e-mail ou CPF completo.",
+        "imagem": "remover-uma-presenca-1.webp"
+      },
+      {
+        "texto": "Clique em Remover presença. O navegador avisa que a entrada e a saída desta etapa serão apagadas. Clique em OK.",
+        "imagem": "remover-uma-presenca-2.webp"
+      },
+      {
+        "texto": "Pronto: a presença foi removida. A pessoa continua inscrita e aparece em Ausentes; se precisar, registre de novo com Check-in manual.",
+        "imagem": "remover-uma-presenca-3.webp"
+      }
+    ],
+    "dicas": [
+      "Remove a entrada e a saída só da etapa escolhida em Etapa do cronograma.",
+      "Quem já tem certificado emitido não mostra o botão Remover presença.",
+      "A inscrição continua: a pessoa só volta para Ausentes."
+    ],
+    "video": "remover-uma-presenca.mp4",
+    "poster": "remover-uma-presenca-capa.webp",
+    "duracao": 19.3
+  },
+  {
+    "slug": "liberar-certificados-pela-presenca",
+    "titulo": "Liberar certificados pela presença",
+    "categoria": "Emitir certificados",
+    "papel": "admin",
+    "resumo": "Depois do evento, emita de uma vez os certificados de quem cumpriu a presença mínima.",
+    "palavras": [
+      "liberar certificados",
+      "emitir certificados",
+      "certificado por presenca",
+      "presenca minima",
+      "certificados em massa",
+      "fim do evento",
+      "certificado emitido"
+    ],
+    "passos": [
+      {
+        "texto": "Quando todas as etapas do evento terminarem, abra Eventos > Ver eventos e clique em Lista de Presença no evento.",
+        "imagem": "liberar-certificados-pela-presenca-1.webp"
+      },
+      {
+        "texto": "Clique em Liberar certificados de presença, no alto da página. O painel diz quantas pessoas cumpriram a presença mínima (entrada e saída nas etapas exigidas); clique em OK para emitir.",
+        "imagem": "liberar-certificados-pela-presenca-2.webp"
+      },
+      {
+        "texto": "Em seguida, o painel avisa quantos certificados foram processados e quantos ainda restam (cada vez processa até 100).",
+        "imagem": "liberar-certificados-pela-presenca-3.webp"
+      },
+      {
+        "texto": "Pronto: atualize a página. Na lista, quem cumpriu a presença ganha o selo Certificado emitido, e o certificado já aparece no perfil dessa pessoa.",
+        "imagem": "liberar-certificados-pela-presenca-4.webp"
+      }
+    ],
+    "dicas": [
+      "Só funciona depois que todas as etapas do cronograma terminaram.",
+      "O evento precisa ter carga horária e template definidos em Editar evento.",
+      "Cada clique processa até 100 pessoas; se sobrar gente, clique de novo. Os certificados já saem liberados no perfil do aluno."
+    ],
+    "video": "liberar-certificados-pela-presenca.mp4",
+    "poster": "liberar-certificados-pela-presenca-capa.webp",
+    "duracao": 22.1
+  },
+  {
+    "slug": "criar-um-certificado",
+    "titulo": "Criar um certificado avulso",
+    "categoria": "Emitir certificados",
+    "papel": "admin",
+    "resumo": "Crie um certificado para uma pessoa, preenchendo os dados e o texto à mão.",
+    "palavras": [
+      "criar certificado",
+      "certificado avulso",
+      "certificado individual",
+      "novo certificado",
+      "emitir certificado",
+      "rascunho",
+      "liberar agora",
+      "continuar"
+    ],
+    "passos": [
+      {
+        "texto": "No menu do topo, abra Certificados e clique em Criar certificado.",
+        "imagem": "criar-um-certificado-1.webp"
+      },
+      {
+        "texto": "Na lista, busque o evento pelo nome e clique em Criar Certificado.",
+        "imagem": "criar-um-certificado-2.webp"
+      },
+      {
+        "texto": "Na tela do evento, no cartão Criar um certificado, clique em Abrir formulario.",
+        "imagem": "criar-um-certificado-3.webp"
+      },
+      {
+        "texto": "Em Dados do participante, preencha Nome completo, CPF e Email.",
+        "imagem": "criar-um-certificado-4.webp"
+      },
+      {
+        "texto": "Em Conteudo do certificado, informe a Carga horaria (número de horas), o Texto superior e o Texto inferior.",
+        "imagem": "criar-um-certificado-5.webp"
+      },
+      {
+        "texto": "Em Status de entrega, escolha Liberar agora (o aluno já vê) ou Salvar como rascunho (fica escondido até você liberar).",
+        "imagem": "criar-um-certificado-6.webp"
+      },
+      {
+        "texto": "Clique em Criar certificado.",
+        "imagem": "criar-um-certificado-7.webp"
+      },
+      {
+        "texto": "Uma janela pede confirmação: digite Continuar (exatamente assim) e confirme.",
+        "imagem": "criar-um-certificado-8.webp"
+      },
+      {
+        "texto": "Pronto: aparece Seu certificado foi criado com sucesso. Use Ver certificado para abrir ou Novo certificado para criar outro.",
+        "imagem": "criar-um-certificado-9.webp"
+      }
+    ],
+    "dicas": [
+      "Nome, CPF, e-mail e carga horária são exigidos ao salvar, mesmo que a tela marque só o nome.",
+      "Salvar como rascunho deixa o certificado escondido do aluno até você liberar.",
+      "Para confirmar, digite a palavra Continuar exatamente como pedido."
+    ],
+    "video": "criar-um-certificado.mp4",
+    "poster": "criar-um-certificado-capa.webp",
+    "duracao": 52.8
+  },
+  {
+    "slug": "enviar-o-arquivo-do-certificado",
+    "titulo": "Enviar o arquivo (imagem) do certificado",
+    "categoria": "Emitir certificados",
+    "papel": "admin",
+    "resumo": "Use um certificado já pronto (imagem ou PDF) enviando o arquivo pelo Upload rapido.",
+    "palavras": [
+      "upload",
+      "enviar arquivo",
+      "imagem do certificado",
+      "pdf do certificado",
+      "certificado pronto",
+      "arquivo do certificado",
+      "upload rapido",
+      "escolher arquivo"
+    ],
+    "passos": [
+      {
+        "texto": "Em Certificados > Criar certificado, escolha o evento e clique em Abrir formulario.",
+        "imagem": "enviar-o-arquivo-do-certificado-1.webp"
+      },
+      {
+        "texto": "Preencha Nome completo, CPF, Email e a Carga horaria.",
+        "imagem": "enviar-o-arquivo-do-certificado-2.webp"
+      },
+      {
+        "texto": "Em Arquivo e publicacao, no quadro Upload rapido, clique em Escolher arquivo e selecione a imagem ou o PDF do certificado.",
+        "imagem": "enviar-o-arquivo-do-certificado-3.webp"
+      },
+      {
+        "texto": "Clique em Enviar arquivo e espere a mensagem de sucesso.",
+        "imagem": "enviar-o-arquivo-do-certificado-4.webp"
+      },
+      {
+        "texto": "O campo Arquivo do certificado é preenchido sozinho com o identificador do arquivo enviado.",
+        "imagem": "enviar-o-arquivo-do-certificado-5.webp"
+      },
+      {
+        "texto": "Escolha o Status de entrega (aqui, Salvar como rascunho), clique em Criar certificado, digite Continuar e confirme.",
+        "imagem": "enviar-o-arquivo-do-certificado-6.webp"
+      },
+      {
+        "texto": "Pronto: o certificado foi criado usando o arquivo enviado.",
+        "imagem": "enviar-o-arquivo-do-certificado-7.webp"
+      }
+    ],
+    "dicas": [
+      "Aceita imagem ou PDF de até 10 MB.",
+      "Depois do envio, o campo Arquivo do certificado é preenchido sozinho com o identificador do arquivo.",
+      "Com arquivo, os textos superior e inferior podem ficar em branco."
+    ],
+    "video": "enviar-o-arquivo-do-certificado.mp4",
+    "poster": "enviar-o-arquivo-do-certificado-capa.webp",
+    "duracao": 42.2
+  },
+  {
+    "slug": "criar-certificados-por-planilha",
+    "titulo": "Criar certificados em lote por planilha",
+    "categoria": "Emitir certificados",
+    "papel": "admin",
+    "resumo": "Importe uma planilha com nome, CPF e e-mail e crie vários certificados de uma vez.",
+    "palavras": [
+      "planilha",
+      "lote",
+      "varios certificados",
+      "importar planilha",
+      "xlsx",
+      "csv",
+      "excel",
+      "certificados em massa",
+      "sem verso"
+    ],
+    "passos": [
+      {
+        "texto": "Em Certificados > Criar certificado, escolha o evento. No cartão Criar varios certificados, clique em Importar planilha (é o Lote Sem Verso).",
+        "imagem": "criar-certificados-por-planilha-1.webp"
+      },
+      {
+        "texto": "Clique em Escolher planilha (ou arraste o arquivo) e selecione a planilha XLSX ou CSV. A primeira linha deve ter Nome completo, CPF e E-mail.",
+        "imagem": "criar-certificados-por-planilha-2.webp"
+      },
+      {
+        "texto": "Confira a planilha na tela: dá para editar células, adicionar ou remover linhas e colunas. Depois clique em Proximo passo.",
+        "imagem": "criar-certificados-por-planilha-3.webp"
+      },
+      {
+        "texto": "Em Configuracao, escreva o Texto superior, a Carga horaria (opcional) e o Texto inferior, que valem para todas as linhas. Em branco, o Arquivo do certificado usa o modelo do evento.",
+        "imagem": "criar-certificados-por-planilha-4.webp"
+      },
+      {
+        "texto": "Em Disponibilizacao, escolha Liberar agora ou Salvar como rascunho (aqui, rascunho) e clique em Criar certificados.",
+        "imagem": "criar-certificados-por-planilha-5.webp"
+      },
+      {
+        "texto": "Pronto: a mensagem mostra quantos certificados foram criados.",
+        "imagem": "criar-certificados-por-planilha-6.webp"
+      }
+    ],
+    "dicas": [
+      "A primeira linha da planilha precisa ter os cabeçalhos: Nome completo, CPF e E-mail. Primeiro texto, Segundo texto e Carga horaria são opcionais.",
+      "Aceita XLSX ou CSV (planilha XLS antiga: salve como XLSX antes), com até 5000 linhas.",
+      "Dá para corrigir qualquer célula na tela antes de criar."
+    ],
+    "video": "criar-certificados-por-planilha.mp4",
+    "poster": "criar-certificados-por-planilha-capa.webp",
+    "duracao": 34.8
+  },
+  {
+    "slug": "criar-certificados-frente-e-verso",
+    "titulo": "Criar certificados com frente e verso",
+    "categoria": "Emitir certificados",
+    "papel": "admin",
+    "resumo": "Crie certificados em lote com uma planilha para a frente (anverso) e outra para a tabela do verso.",
+    "palavras": [
+      "frente e verso",
+      "verso",
+      "anverso",
+      "lote com verso",
+      "programacao no verso",
+      "duas planilhas",
+      "certificados em lote",
+      "tabela do verso"
+    ],
+    "passos": [
+      {
+        "texto": "Em Certificados > Criar certificado, escolha o evento. No cartão Criar varios certificados, clique em Importar planilha e depois na aba Lote Com Verso, no alto.",
+        "imagem": "criar-certificados-frente-e-verso-1.webp"
+      },
+      {
+        "texto": "Clique em Planilha do Anverso e selecione a planilha da frente: Nome completo, CPF, E-mail, Primeiro texto, Segundo texto e Carga horaria.",
+        "imagem": "criar-certificados-frente-e-verso-2.webp"
+      },
+      {
+        "texto": "Clique em Planilha do Verso e selecione a planilha com a tabela que vai no verso (por exemplo, a programação do evento).",
+        "imagem": "criar-certificados-frente-e-verso-3.webp"
+      },
+      {
+        "texto": "Use as abas Anverso e Verso para conferir os dados; as células podem ser editadas na tela.",
+        "imagem": "criar-certificados-frente-e-verso-4.webp"
+      },
+      {
+        "texto": "Clique em Criar Certificados. Atenção: neste lote os certificados já saem liberados para os alunos.",
+        "imagem": "criar-certificados-frente-e-verso-5.webp"
+      },
+      {
+        "texto": "Pronto: o aviso Lote processado com sucesso! confirma a criação. Clique em OK.",
+        "imagem": "criar-certificados-frente-e-verso-6.webp"
+      }
+    ],
+    "dicas": [
+      "A planilha do anverso usa os cabeçalhos Nome completo, CPF, E-mail, Primeiro texto, Segundo texto e Carga horaria.",
+      "A planilha do verso vira a tabela impressa no verso de todos os certificados do lote.",
+      "O lote com verso cria os certificados já liberados (não há opção de rascunho). Máximo de 500 linhas."
+    ],
+    "video": "criar-certificados-frente-e-verso.mp4",
+    "poster": "criar-certificados-frente-e-verso-capa.webp",
+    "duracao": 35.3
+  },
+  {
+    "slug": "encontrar-um-certificado",
+    "titulo": "Encontrar um certificado",
+    "categoria": "Editar e corrigir",
+    "papel": "admin",
+    "resumo": "Ache qualquer certificado pela busca de Ver certificados e abra, edite ou exclua a partir dali.",
+    "palavras": [
+      "encontrar certificado",
+      "buscar certificado",
+      "ver certificados",
+      "pesquisar",
+      "todos os certificados",
+      "achar certificado",
+      "codigo do certificado",
+      "certificado do aluno"
+    ],
+    "passos": [
+      {
+        "texto": "No menu do topo, abra Certificados e clique em Ver certificados.",
+        "imagem": "encontrar-um-certificado-1.webp"
+      },
+      {
+        "texto": "No campo Pesquisar, digite o nome da pessoa (ou o nome do evento) e tecle Enter.",
+        "imagem": "encontrar-um-certificado-2.webp"
+      },
+      {
+        "texto": "Cada resultado mostra Usuario (nome da pessoa), Nome do Evento e a Identificacao do Certificado (o código).",
+        "imagem": "encontrar-um-certificado-3.webp"
+      },
+      {
+        "texto": "Embaixo do resultado ficam os botões Ver Certificado (abre como o aluno vê), Editar Certificado e Excluir.",
+        "imagem": "encontrar-um-certificado-4.webp"
+      }
+    ],
+    "dicas": [
+      "Digite o termo e tecle Enter: a busca só roda depois do Enter.",
+      "Cada resultado mostra o nome, o evento e o código do certificado, com os botões Ver Certificado, Editar Certificado e Excluir.",
+      "Na tela do evento, o atalho Ver certificados abre a mesma lista só com os certificados daquele evento."
+    ],
+    "video": "encontrar-um-certificado.mp4",
+    "poster": "encontrar-um-certificado-capa.webp",
+    "duracao": 23.4
+  },
+  {
+    "slug": "corrigir-dados-do-certificado",
+    "titulo": "Corrigir nome, CPF, e-mail e horas de um certificado",
+    "categoria": "Editar e corrigir",
+    "papel": "admin",
+    "resumo": "Corrija os dados de um certificado já criado, campo por campo, sem refazer o certificado.",
+    "palavras": [
+      "corrigir certificado",
+      "editar certificado",
+      "nome errado",
+      "cpf errado",
+      "email errado",
+      "carga horaria",
+      "horas do certificado",
+      "abrir edicao"
+    ],
+    "passos": [
+      {
+        "texto": "Em Certificados > Ver certificados, busque pelo nome (tecle Enter) e, no resultado, clique em Editar Certificado.",
+        "imagem": "corrigir-dados-do-certificado-1.webp"
+      },
+      {
+        "texto": "Na tela do certificado, no cartão Editar certificado, clique em Abrir edicao.",
+        "imagem": "corrigir-dados-do-certificado-2.webp"
+      },
+      {
+        "texto": "Em Titular do certificado ficam o Nome do proprietario, o CPF e o Email. Corrija o que estiver errado.",
+        "imagem": "corrigir-dados-do-certificado-3.webp"
+      },
+      {
+        "texto": "Ao mudar um campo, aparece o botão Salvar no canto dele. Clique em Salvar; a mensagem Campo salvo com sucesso confirma. Clique em Fechar.",
+        "imagem": "corrigir-dados-do-certificado-4.webp"
+      },
+      {
+        "texto": "Em Contexto do certificado, corrija as Horas do certificado do mesmo jeito e clique no Salvar do campo.",
+        "imagem": "corrigir-dados-do-certificado-5.webp"
+      },
+      {
+        "texto": "Pronto: cada campo salvo já vale no certificado, no site e no PDF.",
+        "imagem": "corrigir-dados-do-certificado-6.webp"
+      }
+    ],
+    "dicas": [
+      "O botão Salvar só aparece no campo que você mudou; cada campo é salvo sozinho.",
+      "Em Horas do certificado, escreva como deve sair no documento, por exemplo 8 horas.",
+      "Para o certificado aparecer no perfil do aluno, o CPF precisa ser igual ao do cadastro dele no site."
+    ],
+    "video": "corrigir-dados-do-certificado.mp4",
+    "poster": "corrigir-dados-do-certificado-capa.webp",
+    "duracao": 40
+  },
+  {
+    "slug": "trocar-texto-e-cor-de-um-certificado",
+    "titulo": "Trocar o texto e as cores de um certificado",
+    "categoria": "Editar e corrigir",
+    "papel": "admin",
+    "resumo": "Mude o texto e a cor das letras de um único certificado, sem mexer nos outros do evento.",
+    "palavras": [
+      "trocar texto",
+      "texto do certificado",
+      "texto superior",
+      "texto inferior",
+      "cor do certificado",
+      "cor do nome",
+      "salvar cores",
+      "usar cor do evento"
+    ],
+    "passos": [
+      {
+        "texto": "Abra o certificado (Ver certificados > Editar Certificado) e clique em Abrir edicao.",
+        "imagem": "trocar-texto-e-cor-de-um-certificado-1.webp"
+      },
+      {
+        "texto": "Em Textos do documento ficam o Texto superior (antes do nome) e o Texto inferior (depois do nome). Mude o que precisar.",
+        "imagem": "trocar-texto-e-cor-de-um-certificado-2.webp"
+      },
+      {
+        "texto": "Clique no Salvar que apareceu no campo; a mensagem Campo salvo com sucesso confirma. Clique em Fechar.",
+        "imagem": "trocar-texto-e-cor-de-um-certificado-3.webp"
+      },
+      {
+        "texto": "Em Cores do texto, clique no quadrado de cor do campo (Texto superior, Nome ou Texto inferior) e escolha a cor. A faixa branca mostra como fica.",
+        "imagem": "trocar-texto-e-cor-de-um-certificado-4.webp"
+      },
+      {
+        "texto": "Clique em Salvar cores. A mensagem Cores salvas com sucesso confirma.",
+        "imagem": "trocar-texto-e-cor-de-um-certificado-5.webp"
+      },
+      {
+        "texto": "Pronto: o campo passa a mostrar cor própria. Para voltar, clique em Usar cor do evento e em Salvar cores.",
+        "imagem": "trocar-texto-e-cor-de-um-certificado-6.webp"
+      }
+    ],
+    "dicas": [
+      "O texto superior vem antes do nome; o texto inferior vem depois.",
+      "A cor escolhida aqui vale só para este certificado; o resto segue a cor do evento.",
+      "Usar cor do evento desfaz a cor própria daquele campo (depois clique em Salvar cores)."
+    ],
+    "video": "trocar-texto-e-cor-de-um-certificado.mp4",
+    "poster": "trocar-texto-e-cor-de-um-certificado-capa.webp",
+    "duracao": 36.4
+  },
+  {
+    "slug": "trocar-texto-de-varios-certificados",
+    "titulo": "Trocar o texto de vários certificados de uma vez",
+    "categoria": "Editar e corrigir",
+    "papel": "admin",
+    "resumo": "Troque o texto de cima ou de baixo de vários certificados do evento numa ação só.",
+    "palavras": [
+      "trocar texto em lote",
+      "varios certificados",
+      "texto de baixo",
+      "texto de cima",
+      "selecionar todos",
+      "gerenciar certificados",
+      "editar em massa",
+      "corrigir texto"
+    ],
+    "passos": [
+      {
+        "texto": "Na tela do evento, no cartão Certificados do evento, clique em Gerenciar certificados.",
+        "imagem": "trocar-texto-de-varios-certificados-1.webp"
+      },
+      {
+        "texto": "Marque Selecionar todos para escolher todos os certificados da lista, ou marque um por um. Use a busca para filtrar por nome.",
+        "imagem": "trocar-texto-de-varios-certificados-2.webp"
+      },
+      {
+        "texto": "Em Editar texto dos selecionados, marque Trocar o texto de cima ou Trocar o texto de baixo e escreva o texto novo.",
+        "imagem": "trocar-texto-de-varios-certificados-3.webp"
+      },
+      {
+        "texto": "Clique em Trocar texto em N selecionados. O painel pede confirmação: clique em Sim, trocar o texto.",
+        "imagem": "trocar-texto-de-varios-certificados-4.webp"
+      },
+      {
+        "texto": "Pronto: no alto da janela aparece quantos certificados ficaram com o texto trocado.",
+        "imagem": "trocar-texto-de-varios-certificados-5.webp"
+      }
+    ],
+    "dicas": [
+      "Para trocar em todos, marque Selecionar todos; para alguns, marque só as caixinhas deles.",
+      "Se os escolhidos tiverem textos diferentes, o painel avisa: todos ficam com o texto novo.",
+      "A troca vale na hora no site, no PDF e no perfil do aluno."
+    ],
+    "video": "trocar-texto-de-varios-certificados.mp4",
+    "poster": "trocar-texto-de-varios-certificados-capa.webp",
+    "duracao": 38.6
+  },
+  {
+    "slug": "trocar-cor-de-varios-certificados",
+    "titulo": "Trocar a cor de vários certificados de uma vez",
+    "categoria": "Editar e corrigir",
+    "papel": "admin",
+    "resumo": "Mude a cor do nome ou dos textos de vários certificados do evento numa ação só.",
+    "palavras": [
+      "trocar cor em lote",
+      "cor de varios certificados",
+      "cor do nome",
+      "aplicar cores",
+      "voltar a cor do evento",
+      "gerenciar certificados",
+      "editar em massa",
+      "cores"
+    ],
+    "passos": [
+      {
+        "texto": "Na tela do evento, no cartão Certificados do evento, clique em Gerenciar certificados.",
+        "imagem": "trocar-cor-de-varios-certificados-1.webp"
+      },
+      {
+        "texto": "Use Buscar por nome para filtrar e marque Selecionar todos (ou marque um por um).",
+        "imagem": "trocar-cor-de-varios-certificados-2.webp"
+      },
+      {
+        "texto": "Em Editar cores dos selecionados, no campo que quer mudar (Texto superior, Nome ou Texto inferior), escolha Cor.",
+        "imagem": "trocar-cor-de-varios-certificados-3.webp"
+      },
+      {
+        "texto": "Clique no quadrado de cor que apareceu e escolha a cor nova.",
+        "imagem": "trocar-cor-de-varios-certificados-4.webp"
+      },
+      {
+        "texto": "Clique em Aplicar cores em N selecionados.",
+        "imagem": "trocar-cor-de-varios-certificados-5.webp"
+      },
+      {
+        "texto": "Pronto: no alto aparece quantos certificados ficaram com cores atualizadas, e uma bolinha colorida ao lado do nome indica a cor própria.",
+        "imagem": "trocar-cor-de-varios-certificados-6.webp"
+      }
+    ],
+    "dicas": [
+      "Em cada campo, escolha Não alterar, Cor ou Voltar à cor do evento.",
+      "Na lista, uma bolinha colorida ao lado do nome indica que o certificado tem cor própria.",
+      "Para mudar a cor padrão de todos, inclusive dos certificados futuros, use o Editor visual do evento."
+    ],
+    "video": "trocar-cor-de-varios-certificados.mp4",
+    "poster": "trocar-cor-de-varios-certificados-capa.webp",
+    "duracao": 39.1
+  },
+  {
+    "slug": "excluir-e-restaurar-um-certificado",
+    "titulo": "Excluir e restaurar um certificado",
+    "categoria": "Excluir e restaurar",
+    "papel": "admin",
+    "resumo": "Exclua um certificado errado e, se precisar, restaure dentro de 7 dias.",
+    "palavras": [
+      "excluir certificado",
+      "apagar certificado",
+      "restaurar certificado",
+      "desfazer exclusao",
+      "certificado errado",
+      "lixeira",
+      "7 dias",
+      "recuperar certificado"
+    ],
+    "passos": [
+      {
+        "texto": "Em Certificados > Ver certificados, busque pelo nome da pessoa e tecle Enter.",
+        "imagem": "excluir-e-restaurar-um-certificado-1.webp"
+      },
+      {
+        "texto": "No resultado, clique em Excluir. Uma janela pede confirmação: clique em Excluir de novo.",
+        "imagem": "excluir-e-restaurar-um-certificado-2.webp"
+      },
+      {
+        "texto": "O certificado fica marcado como Excluído, com a data em que será apagado de vez (7 dias). Ele já não aparece para o aluno.",
+        "imagem": "excluir-e-restaurar-um-certificado-3.webp"
+      },
+      {
+        "texto": "Para desfazer, clique em Restaurar no mesmo resultado (enquanto não passar o prazo).",
+        "imagem": "excluir-e-restaurar-um-certificado-4.webp"
+      },
+      {
+        "texto": "Pronto: o certificado voltou ao estado de antes da exclusão (liberado ou rascunho, como estava).",
+        "imagem": "excluir-e-restaurar-um-certificado-5.webp"
+      }
+    ],
+    "dicas": [
+      "Excluído, o certificado sai do site, do PDF e do perfil do aluno na hora.",
+      "Dá para restaurar por 7 dias; depois disso ele é apagado de vez.",
+      "Restaurar devolve o certificado ao estado de antes da exclusão."
+    ],
+    "video": "excluir-e-restaurar-um-certificado.mp4",
+    "poster": "excluir-e-restaurar-um-certificado-capa.webp",
+    "duracao": 27.5
+  },
+  {
+    "slug": "excluir-varios-certificados",
+    "titulo": "Excluir vários (ou todos) os certificados do evento",
+    "categoria": "Excluir e restaurar",
+    "papel": "admin",
+    "resumo": "Exclua de uma vez vários certificados do evento, ou todos, com uma frase de confirmação.",
+    "palavras": [
+      "excluir varios certificados",
+      "excluir todos",
+      "apagar certificados",
+      "excluir em lote",
+      "frase de confirmacao",
+      "gerenciar certificados",
+      "selecionar todos",
+      "excluir selecionados"
+    ],
+    "passos": [
+      {
+        "texto": "Na tela do evento, no cartão Certificados do evento, clique em Gerenciar certificados.",
+        "imagem": "excluir-varios-certificados-1.webp"
+      },
+      {
+        "texto": "Marque os certificados que quer excluir. Para excluir todos, deixe a busca vazia e marque Selecionar todos.",
+        "imagem": "excluir-varios-certificados-2.webp"
+      },
+      {
+        "texto": "Desça até o fim da janela e clique em Excluir selecionados (o número mostra quantos).",
+        "imagem": "excluir-varios-certificados-3.webp"
+      },
+      {
+        "texto": "A janela pede uma frase de confirmação com o número de certificados (por exemplo EXCLUIR 3 CERTIFICADOS). Digite exatamente assim e confirme.",
+        "imagem": "excluir-varios-certificados-4.webp"
+      },
+      {
+        "texto": "Pronto: no alto aparece quantos foram excluídos, e cada um fica com a etiqueta Excluído e a data em que será apagado de vez.",
+        "imagem": "excluir-varios-certificados-5.webp"
+      }
+    ],
+    "dicas": [
+      "Para excluir todos do evento, deixe a busca vazia e marque Selecionar todos.",
+      "A confirmação pede a frase exata, por exemplo EXCLUIR 3 CERTIFICADOS, com o número de selecionados.",
+      "Os excluídos ficam restauráveis por 7 dias nesta mesma janela."
+    ],
+    "video": "excluir-varios-certificados.mp4",
+    "poster": "excluir-varios-certificados-capa.webp",
+    "duracao": 37.6
+  },
+  {
+    "slug": "restaurar-varios-certificados",
+    "titulo": "Restaurar vários certificados",
+    "categoria": "Excluir e restaurar",
+    "papel": "admin",
+    "resumo": "Traga de volta, de uma vez, certificados excluídos nos últimos 7 dias.",
+    "palavras": [
+      "restaurar varios",
+      "restaurar certificados",
+      "desfazer exclusao",
+      "recuperar certificados",
+      "excluido",
+      "gerenciar certificados",
+      "restaurar selecionados",
+      "7 dias"
+    ],
+    "passos": [
+      {
+        "texto": "Na tela do evento, no cartão Certificados do evento, clique em Gerenciar certificados.",
+        "imagem": "restaurar-varios-certificados-1.webp"
+      },
+      {
+        "texto": "Os excluídos aparecem com a etiqueta Excluído. Busque pelo nome e marque Selecionar todos (ou um por um).",
+        "imagem": "restaurar-varios-certificados-2.webp"
+      },
+      {
+        "texto": "Desça até o fim da janela e clique em Restaurar selecionados (o número mostra quantos estão excluídos).",
+        "imagem": "restaurar-varios-certificados-3.webp"
+      },
+      {
+        "texto": "Pronto: no alto aparece quantos foram restaurados, e eles voltam ao estado de antes da exclusão.",
+        "imagem": "restaurar-varios-certificados-4.webp"
+      }
+    ],
+    "dicas": [
+      "Só aparecem para restaurar os certificados excluídos há menos de 7 dias.",
+      "Se o inscrito já tiver outro certificado ativo no evento, aquele excluído não volta, e o painel avisa."
+    ],
+    "video": "restaurar-varios-certificados.mp4",
+    "poster": "restaurar-varios-certificados-capa.webp",
+    "duracao": 32.7
+  },
+  {
+    "slug": "historico-de-modificacoes",
+    "titulo": "Ver o histórico de modificações",
+    "categoria": "Histórico e vínculos",
+    "papel": "admin",
+    "resumo": "Consulte quem criou eventos e certificados ou fez ações em lote, quando e em qual documento, com busca por texto.",
+    "palavras": [
+      "histórico",
+      "historico",
+      "modificações",
+      "auditoria",
+      "quem alterou",
+      "log",
+      "pesquisar",
+      "evento criado",
+      "ação em lote"
+    ],
+    "passos": [
+      {
+        "texto": "No menu do topo, clique em Historico (sem acento no menu).",
+        "imagem": "historico-de-modificacoes-1.webp"
+      },
+      {
+        "texto": "Cada cartão mostra a Identificação, a Data Modificação, o Id do Documento Modificado, o Usuário, a Descrição e o Tipo de Documento Modificado.",
+        "imagem": "historico-de-modificacoes-2.webp"
+      },
+      {
+        "texto": "Digite no campo Pesquisar... uma palavra da descrição, o tipo de documento ou parte da identificação. A lista filtra enquanto você digita e mostra quantos resultados foram encontrados.",
+        "imagem": "historico-de-modificacoes-3.webp"
+      },
+      {
+        "texto": "Quando nada combina com a busca, aparece Nenhum histórico encontrado. Apague o texto para ver tudo de novo.",
+        "imagem": "historico-de-modificacoes-4.webp"
+      }
+    ],
+    "dicas": [
+      "O histórico só registra criação de evento, criação de certificado avulso e ações em lote (excluir, restaurar, trocar cor ou texto).",
+      "Editar dados de um evento ou de um certificado, mexer no blog e mudar configurações não aparecem aqui.",
+      "A busca olha a descrição, o tipo de documento e a identificação. A tela só mostra e não altera nada."
+    ],
+    "video": "historico-de-modificacoes.mp4",
+    "poster": "historico-de-modificacoes-capa.webp",
+    "duracao": 25
+  },
+  {
+    "slug": "vinculos-de-certificados",
+    "titulo": "Aprovar ou rejeitar vínculos de certificados",
+    "categoria": "Histórico e vínculos",
+    "papel": "admin",
+    "resumo": "Decida se um certificado pertence mesmo ao aluno que pediu, ou que foi sugerido pelo sistema, e registre o fundamento.",
+    "palavras": [
+      "vínculo",
+      "vinculo",
+      "aprovar",
+      "rejeitar",
+      "revogar",
+      "certificado do aluno",
+      "pedido do aluno",
+      "não é meu",
+      "titularidade",
+      "cpf"
+    ],
+    "passos": [
+      {
+        "texto": "No menu do topo, abra Certificados e clique em Vínculos de certificados.",
+        "imagem": "vinculos-de-certificados-1.webp"
+      },
+      {
+        "texto": "Os pedidos aparecem agrupados por aluno, com o nome, o RA e quantos certificados cada um tem. Cada pedido mostra o evento, os dados do certificado e a Origem: pedido do aluno ou sugestão automática.",
+        "imagem": "vinculos-de-certificados-2.webp"
+      },
+      {
+        "texto": "Os filtros Estado (PENDING, APPROVED, REJECTED, REVOKED e Pedidos de remoção) e Origem ajudam a achar o que você procura. Por padrão a tela mostra os pedidos pendentes.",
+        "imagem": "vinculos-de-certificados-3.webp"
+      },
+      {
+        "texto": "Dentro do pedido, escreva o Fundamento da decisão, com pelo menos 10 caracteres: por exemplo, que o CPF e o e-mail conferem. Enquanto o texto for curto, os botões ficam desligados.",
+        "imagem": "vinculos-de-certificados-4.webp"
+      },
+      {
+        "texto": "Clique em Aprovar para ligar o certificado à conta do aluno, ou em Rejeitar se não for dele. Não há janela de confirmação.",
+        "imagem": "vinculos-de-certificados-5.webp"
+      },
+      {
+        "texto": "O pedido sai da lista de pendentes. Para ver o que já foi decidido, troque o Estado para APPROVED: ali aparece o Motivo registrado e o botão Revogar vínculo, caso precise voltar atrás.",
+        "imagem": "vinculos-de-certificados-6.webp"
+      }
+    ],
+    "dicas": [
+      "Nome igual não comprova titularidade: confira CPF, e-mail e o evento antes de aprovar.",
+      "Aprovar coloca o certificado na conta do aluno. Não há janela de confirmação e nem e-mail: a decisão vale na hora.",
+      "O Fundamento da decisão precisa ter de 10 a 1000 caracteres; sem ele os botões ficam desligados.",
+      "Com mais de um pedido da mesma pessoa, use Fundamento para todos desta pessoa e os botões com o sufixo todos."
+    ],
+    "video": "vinculos-de-certificados.mp4",
+    "poster": "vinculos-de-certificados-capa.webp",
+    "duracao": 33.6
+  },
+  {
+    "slug": "enviar-um-aviso",
+    "titulo": "Enviar um aviso às coordenadorias",
+    "categoria": "Comunicação",
+    "papel": "admin",
+    "resumo": "Dispare um e-mail pronto (prazo, documentação faltando ou mensagem própria) para uma ou mais coordenadorias, sem sair do painel.",
+    "palavras": [
+      "aviso",
+      "avisos",
+      "e-mail",
+      "email",
+      "coordenadoria",
+      "prazo",
+      "documentação",
+      "disparo",
+      "notificar",
+      "CLAM",
+      "CLEV",
+      "CAEP",
+      "CAES"
+    ],
+    "passos": [
+      {
+        "texto": "No menu do topo, clique em Avisos.",
+        "imagem": "enviar-um-aviso-1.webp"
+      },
+      {
+        "texto": "Em 1. Tipo do aviso, escolha Pre-evento ou Pos-evento. O padrão é Pos-evento.",
+        "imagem": "enviar-um-aviso-2.webp"
+      },
+      {
+        "texto": "Em 2. Opcao escolhida, clique no modelo de mensagem: Prazo acabando em 3, 2 ou 1 dia, Prazo vencido, Documentacao faltando, Teste ou Customizado.",
+        "imagem": "enviar-um-aviso-3.webp"
+      },
+      {
+        "texto": "Em 3. Nome do evento, digite o nome do evento. Ele entra no texto final do e-mail.",
+        "imagem": "enviar-um-aviso-4.webp"
+      },
+      {
+        "texto": "Em 4. Destinatarios, marque as coordenadorias que vão receber o aviso: CLEV, CLAM, CAEP, CAES ou EVENTOS.",
+        "imagem": "enviar-um-aviso-5.webp"
+      },
+      {
+        "texto": "Confira o Resumo do disparo: tipo, opção, evento e destino. O e-mail sai exatamente como está ali.",
+        "imagem": "enviar-um-aviso-6.webp"
+      },
+      {
+        "texto": "Clique em Enviar aviso. O envio acontece na hora, sem janela de confirmação, e não pode ser desfeito.",
+        "imagem": "enviar-um-aviso-7.webp"
+      },
+      {
+        "texto": "Pronto: a mensagem Aviso enviado com sucesso aparece com a lista de quem recebeu.",
+        "imagem": "enviar-um-aviso-8.webp"
+      }
+    ],
+    "dicas": [
+      "O envio é feito na hora, sem janela de confirmação, e não há como desfazer. Confira o Resumo do disparo antes de clicar em Enviar aviso.",
+      "A opção Teste não usa a lista de destinatários: o e-mail vai só para a caixa de testes do DADG.",
+      "A opção Customizado deixa você escrever o assunto e a mensagem. Nas outras, o texto já vem pronto.",
+      "O nome do evento é opcional, mas entra no texto final do e-mail."
+    ],
+    "video": "enviar-um-aviso.mp4",
+    "poster": "enviar-um-aviso-capa.webp",
+    "duracao": 41.5
+  },
+  {
+    "slug": "responder-a-ouvidoria",
+    "titulo": "Responder a uma manifestação da Ouvidoria",
+    "categoria": "Comunicação",
+    "papel": "admin",
+    "resumo": "Leia as manifestações enviadas pelos alunos, mude o andamento e publique a resposta para quem consulta pelo protocolo.",
+    "palavras": [
+      "ouvidoria",
+      "manifestação",
+      "reclamação",
+      "sugestão",
+      "elogio",
+      "denúncia",
+      "protocolo",
+      "resposta pública",
+      "anotação interna",
+      "andamento"
+    ],
+    "passos": [
+      {
+        "texto": "No menu do topo, clique em Ouvidoria.",
+        "imagem": "responder-a-ouvidoria-1.webp"
+      },
+      {
+        "texto": "A lista mostra cada manifestação com o andamento, o protocolo, o tipo, o assunto e a data. O contador no alto indica quantas estão abertas. Use os filtros Andamento, Tipo, Assunto e Protocolo para achar uma.",
+        "imagem": "responder-a-ouvidoria-2.webp"
+      },
+      {
+        "texto": "Clique na manifestação para abrir os detalhes: Quem enviou, o Andamento e o texto da Manifestação. Se for Anônima, só dá para responder pela resposta pública.",
+        "imagem": "responder-a-ouvidoria-3.webp"
+      },
+      {
+        "texto": "Em Andamento (dentro da manifestação), escolha o novo estado: Recebida, Em análise, Respondida ou Encerrada.",
+        "imagem": "responder-a-ouvidoria-4.webp"
+      },
+      {
+        "texto": "Escreva a Resposta pública, com até 4000 caracteres. Ela aparece para quem consulta o protocolo no site. Para marcar como Respondida, esse campo é obrigatório.",
+        "imagem": "responder-a-ouvidoria-5.webp"
+      },
+      {
+        "texto": "Se quiser, registre uma Anotação interna, com até 2000 caracteres. Só a diretoria vê esse texto.",
+        "imagem": "responder-a-ouvidoria-6.webp"
+      },
+      {
+        "texto": "Clique em Salvar. A mensagem Salvo. confirma, e a resposta passa a valer para quem consulta o protocolo.",
+        "imagem": "responder-a-ouvidoria-7.webp"
+      },
+      {
+        "texto": "Para rever depois, no filtro Andamento do alto da página escolha Respondida: a manifestação aparece com o novo estado.",
+        "imagem": "responder-a-ouvidoria-8.webp"
+      }
+    ],
+    "dicas": [
+      "A Resposta pública aparece para quem consulta o protocolo em dadg.com.br/ouvidoria. A Anotação interna só a diretoria vê.",
+      "Para marcar como Respondida é obrigatório escrever a resposta pública.",
+      "Em manifestação Anônima só dá para responder pela resposta pública: não há e-mail.",
+      "A resposta não é enviada por e-mail; o aluno vê quando consulta o protocolo."
+    ],
+    "video": "responder-a-ouvidoria.mp4",
+    "poster": "responder-a-ouvidoria-capa.webp",
+    "duracao": 42.9
+  },
+  {
+    "slug": "escrever-um-artigo-no-blog",
+    "titulo": "Escrever um artigo no blog",
+    "categoria": "Blog e configurações",
+    "papel": "admin",
+    "resumo": "Crie um artigo do blog do Diretório com título, resumo, tags e conteúdo, e escolha se fica privado (rascunho) ou público.",
+    "palavras": [
+      "blog",
+      "artigo",
+      "novo artigo",
+      "rascunho",
+      "publicado",
+      "slug",
+      "resumo",
+      "tags",
+      "conteúdo html",
+      "capa",
+      "prévia"
+    ],
+    "passos": [
+      {
+        "texto": "No menu do topo, clique em Blog. Na tela Gerenciar publicações, clique em Novo artigo.",
+        "imagem": "escrever-um-artigo-no-blog-1.webp"
+      },
+      {
+        "texto": "Em Título, escreva o título do artigo. O Slug (URL amigável) é preenchido sozinho a partir dele.",
+        "imagem": "escrever-um-artigo-no-blog-2.webp"
+      },
+      {
+        "texto": "Em Status, escolha Rascunho (privado) enquanto escreve: só você vê. Publicado (público) coloca o artigo no site. Em Autor, informe quem assina.",
+        "imagem": "escrever-um-artigo-no-blog-3.webp"
+      },
+      {
+        "texto": "Em Resumo, escreva uma frase curta que aparece no cartão do artigo. Em Tags, separe por vírgula (opcional). A imagem de capa também é opcional.",
+        "imagem": "escrever-um-artigo-no-blog-4.webp"
+      },
+      {
+        "texto": "Em Conteúdo (HTML), escreva o texto com tags simples como <p> e <h2>. Clique em Ver prévia para conferir como fica.",
+        "imagem": "escrever-um-artigo-no-blog-5.webp"
+      },
+      {
+        "texto": "Clique em Criar artigo. O painel volta para a lista, onde o artigo aparece com o status RASCUNHO.",
+        "imagem": "escrever-um-artigo-no-blog-6.webp"
+      }
+    ],
+    "dicas": [
+      "Rascunho (privado) só aparece para você. Publicado (público) vai ao ar em dadg.com.br/blog, se o blog estiver ligado em Configurações.",
+      "O endereço (slug) é montado a partir do título e precisa ser único; se já existir, o painel avisa.",
+      "O conteúdo usa HTML simples (p, h2, ul, strong, a). Use Ver prévia para conferir antes de salvar.",
+      "Capa e tags são opcionais; as tags se separam por vírgula."
+    ],
+    "video": "escrever-um-artigo-no-blog.mp4",
+    "poster": "escrever-um-artigo-no-blog-capa.webp",
+    "duracao": 41.2
+  },
+  {
+    "slug": "editar-e-excluir-artigo-do-blog",
+    "titulo": "Editar e excluir um artigo do blog",
+    "categoria": "Blog e configurações",
+    "papel": "admin",
+    "resumo": "Abra um artigo da lista para corrigir o texto ou exclua o artigo de vez.",
+    "palavras": [
+      "blog",
+      "editar artigo",
+      "excluir artigo",
+      "salvar alterações",
+      "lixeira",
+      "apagar",
+      "rascunho"
+    ],
+    "passos": [
+      {
+        "texto": "No menu do topo, clique em Blog. A tela Gerenciar publicações lista os artigos com status e data.",
+        "imagem": "editar-e-excluir-artigo-do-blog-1.webp"
+      },
+      {
+        "texto": "Na linha do artigo, clique em Editar. O editor abre com os dados atuais.",
+        "imagem": "editar-e-excluir-artigo-do-blog-2.webp"
+      },
+      {
+        "texto": "Mude o que precisar: título, status, resumo, tags ou conteúdo.",
+        "imagem": "editar-e-excluir-artigo-do-blog-3.webp"
+      },
+      {
+        "texto": "Clique em Salvar alterações. O painel volta para a lista.",
+        "imagem": "editar-e-excluir-artigo-do-blog-4.webp"
+      },
+      {
+        "texto": "Para apagar, clique na lixeira (Excluir artigo) na linha do artigo e confirme a pergunta Excluir definitivamente o artigo. Não há como desfazer.",
+        "imagem": "editar-e-excluir-artigo-do-blog-5.webp"
+      }
+    ],
+    "dicas": [
+      "Excluir artigo apaga de vez: não há lixeira nem como desfazer.",
+      "Para tirar um artigo do ar sem apagar, edite e mude o Status para Rascunho (privado).",
+      "A lista mostra 20 artigos por página; use Anterior e Próxima."
+    ],
+    "video": "editar-e-excluir-artigo-do-blog.mp4",
+    "poster": "editar-e-excluir-artigo-do-blog-capa.webp",
+    "duracao": 32.8
+  },
+  {
+    "slug": "mostrar-ou-ocultar-o-blog",
+    "titulo": "Mostrar ou ocultar o blog no site",
+    "categoria": "Blog e configurações",
+    "papel": "admin",
+    "resumo": "Ligue ou desligue o blog do Diretório no site principal com uma chave, sem apagar nenhum artigo.",
+    "palavras": [
+      "blog",
+      "configurações",
+      "configuracoes",
+      "exibir no site",
+      "ocultar",
+      "mostrar",
+      "visível",
+      "menu",
+      "site principal"
+    ],
+    "passos": [
+      {
+        "texto": "No menu do topo, clique em Configurações.",
+        "imagem": "mostrar-ou-ocultar-o-blog-1.webp"
+      },
+      {
+        "texto": "No cartão Blog do Diretório, o selo mostra se o blog está Ativo ou Oculto, e a chave Exibir no site mostra se ele está Visível ou Não visível.",
+        "imagem": "mostrar-ou-ocultar-o-blog-2.webp"
+      },
+      {
+        "texto": "Para esconder o blog do site, clique na chave Exibir no site. A mudança é salva na hora e aparece a mensagem Configuração salva com sucesso.",
+        "imagem": "mostrar-ou-ocultar-o-blog-3.webp"
+      },
+      {
+        "texto": "O selo muda para Oculto e a chave passa a mostrar Não visível. Os artigos continuam guardados.",
+        "imagem": "mostrar-ou-ocultar-o-blog-4.webp"
+      },
+      {
+        "texto": "Clique na chave de novo para exibir o blog outra vez: o selo volta para Ativo.",
+        "imagem": "mostrar-ou-ocultar-o-blog-5.webp"
+      }
+    ],
+    "dicas": [
+      "A mudança vale na hora no site principal: o blog some do menu, do perfil e das páginas públicas.",
+      "Ao ocultar, os artigos continuam guardados e voltam a aparecer quando você ligar a chave de novo.",
+      "Esta é a única configuração global do painel."
+    ],
+    "video": "mostrar-ou-ocultar-o-blog.mp4",
+    "poster": "mostrar-ou-ocultar-o-blog-capa.webp",
+    "duracao": 27
+  },
+  {
+    "slug": "encontrar-um-aluno",
+    "titulo": "Encontrar um aluno cadastrado",
+    "categoria": "Usuários",
+    "papel": "admin",
+    "resumo": "Consulte os perfis criados pelos próprios alunos no site, buscando por nome ou CPF e filtrando por período, cadastro e LGPD.",
+    "palavras": [
+      "usuários",
+      "usuarios",
+      "aluno",
+      "perfil",
+      "buscar",
+      "cpf",
+      "período",
+      "lgpd",
+      "cadastro completo",
+      "incompleto"
+    ],
+    "passos": [
+      {
+        "texto": "No menu do topo, clique em Usuários.",
+        "imagem": "encontrar-um-aluno-1.webp"
+      },
+      {
+        "texto": "No alto, os cartões mostram o total de Perfis, quantos têm LGPD vigente e quantos precisam de Aceite necessário. Abaixo, a tabela traz Nome, CPF (mascarado), Período, Cadastro e LGPD.",
+        "imagem": "encontrar-um-aluno-2.webp"
+      },
+      {
+        "texto": "Para achar alguém, digite parte do nome ou o CPF exato (11 dígitos) no campo de busca. A lista se atualiza sozinha.",
+        "imagem": "encontrar-um-aluno-3.webp"
+      },
+      {
+        "texto": "Use os filtros Período (1º ao 12º), Completude (Completo ou Incompleto) e LGPD (Vigente ou Aceite necessário) para refinar a lista.",
+        "imagem": "encontrar-um-aluno-4.webp"
+      },
+      {
+        "texto": "Clique em Ver detalhes na linha do aluno para abrir o cadastro completo (veja o artigo Corrigir o cadastro de um aluno). Use as setas no rodapé para mudar de página: são 20 perfis por página.",
+        "imagem": "encontrar-um-aluno-5.webp"
+      }
+    ],
+    "dicas": [
+      "A busca por CPF só encontra o número exato (11 dígitos). Por nome, basta parte do nome.",
+      "Só aparecem perfis criados pelo próprio aluno. E-mails não são guardados nem mostrados nessa lista.",
+      "Esta tela é só de consulta: nada muda ao filtrar ou buscar.",
+      "LGPD Pendente significa que o aluno precisa aceitar o aviso de privacidade; o administrador não pode aceitar por ele."
+    ],
+    "video": "encontrar-um-aluno.mp4",
+    "poster": "encontrar-um-aluno-capa.webp",
+    "duracao": 33.8
+  },
+  {
+    "slug": "corrigir-cadastro-do-aluno",
+    "titulo": "Corrigir o cadastro de um aluno",
+    "categoria": "Usuários",
+    "papel": "admin",
+    "resumo": "Abra o perfil do aluno, corrija nome, CPF, período, RA, telefone ou e-mail de contato e veja o registro da alteração.",
+    "palavras": [
+      "corrigir cadastro",
+      "editar aluno",
+      "perfil",
+      "cpf",
+      "telefone",
+      "matrícula",
+      "ra",
+      "e-mail de contato",
+      "salvar correção",
+      "auditoria",
+      "lgpd"
+    ],
+    "passos": [
+      {
+        "texto": "No menu do topo, clique em Usuários. Encontre o aluno (veja o artigo Encontrar um aluno cadastrado) e clique em Ver detalhes na linha dele.",
+        "imagem": "corrigir-cadastro-do-aluno-1.webp"
+      },
+      {
+        "texto": "Em Dados cadastrais ficam Nome completo, CPF, Período, Matrícula / RA, Nascimento, Telefone e E-mail de contato. Ao lado, Privacidade mostra se o aceite da LGPD está vigente.",
+        "imagem": "corrigir-cadastro-do-aluno-2.webp"
+      },
+      {
+        "texto": "Clique no campo que precisa mudar e digite o valor correto. Neste exemplo, o Telefone.",
+        "imagem": "corrigir-cadastro-do-aluno-3.webp"
+      },
+      {
+        "texto": "Clique em Salvar correção. A mensagem Alterações salvas e registradas na auditoria confirma.",
+        "imagem": "corrigir-cadastro-do-aluno-4.webp"
+      },
+      {
+        "texto": "Mais abaixo, o Histórico de alterações lista cada correção: o que mudou, quem mudou e quando.",
+        "imagem": "corrigir-cadastro-do-aluno-5.webp"
+      }
+    ],
+    "dicas": [
+      "Mudar o CPF pode mudar a ligação automática de certificados com o aluno. Confira o CPF com cuidado antes de salvar.",
+      "A correção vale para as próximas exportações da CLAM. Certificados e participações anteriores mantêm seus registros.",
+      "O administrador não pode aceitar a LGPD em nome do aluno: o aceite é feito pelo próprio aluno no site.",
+      "Toda correção fica registrada no Histórico de alterações, com os campos mudados e quem mudou."
+    ],
+    "video": "corrigir-cadastro-do-aluno.mp4",
+    "poster": "corrigir-cadastro-do-aluno-capa.webp",
+    "duracao": 31.1
+  },
+  {
+    "slug": "clam-criar-processo-seletivo",
+    "titulo": "CLAM: criar um processo seletivo",
+    "categoria": "CLAM",
+    "papel": "admin",
+    "resumo": "Abra uma nova edição do processo seletivo da Coordenação de Ligas Acadêmicas, com datas de inscrição, limite de ligas e capacidade.",
+    "palavras": [
+      "clam",
+      "processo seletivo",
+      "ligas acadêmicas",
+      "novo processo",
+      "edição",
+      "inscrições",
+      "capacidade",
+      "abertura",
+      "encerramento"
+    ],
+    "passos": [
+      {
+        "texto": "No menu do topo, clique em CLAM. A tela Processos seletivos da CLAM lista as edições, cada uma com abertura, encerramento, ligas por candidato e capacidade.",
+        "imagem": "clam-criar-processo-seletivo-1.webp"
+      },
+      {
+        "texto": "Clique em Novo processo. Abre a janela Novo processo seletivo.",
+        "imagem": "clam-criar-processo-seletivo-2.webp"
+      },
+      {
+        "texto": "Em Título do processo, escreva o nome da edição, por exemplo Processo Seletivo CLAM 2027.1.",
+        "imagem": "clam-criar-processo-seletivo-3.webp"
+      },
+      {
+        "texto": "Informe a Abertura das inscrições e o Encerramento das inscrições (data e hora). O encerramento precisa ser depois da abertura.",
+        "imagem": "clam-criar-processo-seletivo-4.webp"
+      },
+      {
+        "texto": "Em Máximo de ligas por candidato, escolha de 1 a 4. Em Capacidade de inscrições, informe o total de inscrições aceitas (zero ou mais).",
+        "imagem": "clam-criar-processo-seletivo-5.webp"
+      },
+      {
+        "texto": "Clique em Criar. A mensagem Processo criado confirma e a edição nova aparece no início da lista.",
+        "imagem": "clam-criar-processo-seletivo-6.webp"
+      },
+      {
+        "texto": "Em cada edição, Gerenciar abre a configuração (datas, ligas, preços e relatórios) e Deletar apaga o processo, desde que ele não tenha inscrições.",
+        "imagem": "clam-criar-processo-seletivo-7.webp"
+      }
+    ],
+    "dicas": [
+      "O processo novo aparece na lista pública do site do aluno. Só abre inscrição paga depois que houver uma tabela de preços (artigo CLAM: tabela de preços).",
+      "O encerramento precisa ser depois da abertura. Cada candidato pode escolher de 1 a 4 ligas.",
+      "Deletar só é aceito se não houver inscrições nem cobranças no processo."
+    ],
+    "video": "clam-criar-processo-seletivo.mp4",
+    "poster": "clam-criar-processo-seletivo-capa.webp",
+    "duracao": 35.2
+  },
+  {
+    "slug": "clam-configurar-o-processo",
+    "titulo": "CLAM: datas, capacidade e limite de ligas",
+    "categoria": "CLAM",
+    "papel": "admin",
+    "resumo": "Abra um processo seletivo e ajuste o período de inscrições, o máximo de ligas por candidato e a capacidade.",
+    "palavras": [
+      "clam",
+      "gerenciar processo",
+      "datas",
+      "inscrições",
+      "capacidade",
+      "vagas restantes",
+      "máximo de ligas",
+      "salvar configurações"
+    ],
+    "passos": [
+      {
+        "texto": "Em CLAM, na edição desejada, clique em Gerenciar.",
+        "imagem": "clam-configurar-o-processo-1.webp"
+      },
+      {
+        "texto": "No alto, os cartões mostram a Capacidade, os Pagamentos confirmados e as Vagas restantes do processo.",
+        "imagem": "clam-configurar-o-processo-2.webp"
+      },
+      {
+        "texto": "Em Dados do processo, ajuste o Título, a Abertura das inscrições, o Encerramento das inscrições, o Máximo de ligas por candidato e a Capacidade de inscrições.",
+        "imagem": "clam-configurar-o-processo-3.webp"
+      },
+      {
+        "texto": "Clique em Salvar configurações. A mensagem Configurações do processo salvas confirma.",
+        "imagem": "clam-configurar-o-processo-4.webp"
+      },
+      {
+        "texto": "Os cartões do alto já mostram a nova capacidade e as vagas restantes recalculadas.",
+        "imagem": "clam-configurar-o-processo-5.webp"
+      }
+    ],
+    "dicas": [
+      "Os três cartões do alto mostram a Capacidade, os Pagamentos confirmados e as Vagas restantes.",
+      "A capacidade não pode ficar menor que o total de vagas já ocupadas ou reservadas.",
+      "Mudar datas e limites vale na hora para novos candidatos."
+    ],
+    "video": "clam-configurar-o-processo.mp4",
+    "poster": "clam-configurar-o-processo-capa.webp",
+    "duracao": 26.7
+  },
+  {
+    "slug": "clam-ligas-e-provas",
+    "titulo": "CLAM: adicionar e editar ligas e provas",
+    "categoria": "CLAM",
+    "papel": "admin",
+    "resumo": "Escolha as ligas que participam do processo seletivo, defina o horário da prova de cada uma e corrija ou remova quando precisar.",
+    "palavras": [
+      "clam",
+      "ligas",
+      "provas",
+      "liga acadêmica",
+      "catálogo oficial",
+      "liga personalizada",
+      "sigla",
+      "início da prova",
+      "apagar liga"
+    ],
+    "passos": [
+      {
+        "texto": "Na página do processo (CLAM > Gerenciar), role até Ligas e provas. Ali ficam as ligas já adicionadas, com sigla, nome, início e fim da prova.",
+        "imagem": "clam-ligas-e-provas-1.webp"
+      },
+      {
+        "texto": "Em Adicionar liga, deixe marcado Catálogo oficial. Se preferir, busque pelo nome ou sigla e escolha a liga em Liga do catálogo.",
+        "imagem": "clam-ligas-e-provas-2.webp"
+      },
+      {
+        "texto": "Informe o Início da prova e o Fim da prova (data e hora). O fim precisa ser depois do início.",
+        "imagem": "clam-ligas-e-provas-3.webp"
+      },
+      {
+        "texto": "Clique em Criar liga. A mensagem Liga salva aparece no alto da página e a liga entra na lista de ligas do processo.",
+        "imagem": "clam-ligas-e-provas-4.webp"
+      },
+      {
+        "texto": "Para corrigir, clique no lápis ao lado da liga: os dados vão para o formulário. Ajuste o que precisar e clique em Salvar edição. Use Cancelar para desistir.",
+        "imagem": "clam-ligas-e-provas-5.webp"
+      },
+      {
+        "texto": "Para tirar uma liga do processo, clique em Apagar na linha dela. Uma janela pergunta Remover liga do processo? e avisa que isso remove a liga da inscrição de quem a escolheu. Confirme em Apagar.",
+        "imagem": "clam-ligas-e-provas-6.webp"
+      }
+    ],
+    "dicas": [
+      "Use Catálogo oficial sempre que a liga já existir. Liga personalizada é para casos excepcionais, só desta edição.",
+      "Apagar uma liga remove essa opção da inscrição de quem já a escolheu e devolve o crédito. Se já houver candidatos inscritos, pense bem antes de apagar.",
+      "O fim da prova precisa ser depois do início, e cada liga só pode entrar uma vez no processo."
+    ],
+    "video": "clam-ligas-e-provas.mp4",
+    "poster": "clam-ligas-e-provas-capa.webp",
+    "duracao": 56.2
+  },
+  {
+    "slug": "clam-tabela-de-precos",
+    "titulo": "CLAM: tabela de preços",
+    "categoria": "CLAM",
+    "papel": "admin",
+    "resumo": "Defina quanto o candidato paga conforme a quantidade de ligas escolhidas, com as faixas de preço do processo.",
+    "palavras": [
+      "clam",
+      "preço",
+      "preços",
+      "faixa de preço",
+      "valor",
+      "inscrição paga",
+      "tabela",
+      "quantidade de ligas",
+      "salvar tabela"
+    ],
+    "passos": [
+      {
+        "texto": "Na página do processo (CLAM > Gerenciar), role até Faixas de preço. Cada faixa diz quanto custa a inscrição para uma quantidade de ligas.",
+        "imagem": "clam-tabela-de-precos-1.webp"
+      },
+      {
+        "texto": "Para acrescentar uma faixa, clique em Nova faixa. Aparece uma linha em branco.",
+        "imagem": "clam-tabela-de-precos-2.webp"
+      },
+      {
+        "texto": "Na linha nova, informe a Quantidade de ligas (1 a 4) e o Valor total (R$) da inscrição para essa quantidade.",
+        "imagem": "clam-tabela-de-precos-3.webp"
+      },
+      {
+        "texto": "Clique em Salvar tabela. A mensagem Tabela de preços salva confirma. Lembre: salvar substitui a tabela inteira.",
+        "imagem": "clam-tabela-de-precos-4.webp"
+      },
+      {
+        "texto": "Para tirar uma faixa, clique em Remover na linha dela e depois em Salvar tabela: sem salvar, a tabela não muda.",
+        "imagem": "clam-tabela-de-precos-5.webp"
+      }
+    ],
+    "dicas": [
+      "Sem nenhuma faixa cadastrada, as inscrições do processo ficam bloqueadas. Cadastre pelo menos a faixa de 1 liga.",
+      "Salvar tabela substitui a tabela inteira: faixas que não estiverem na lista são apagadas.",
+      "O valor é o total da inscrição para aquela quantidade de ligas (de 1 a 4), não o preço por liga. Não pode haver duas faixas com a mesma quantidade.",
+      "Mudar a tabela muda o valor cobrado dos próximos candidatos."
+    ],
+    "video": "clam-tabela-de-precos.mp4",
+    "poster": "clam-tabela-de-precos-capa.webp",
+    "duracao": 27
+  },
+  {
+    "slug": "clam-baixar-planilhas",
+    "titulo": "CLAM: conferência e planilhas de relatório",
+    "categoria": "CLAM",
+    "papel": "admin",
+    "resumo": "Confira os cadastros dos candidatos, ajuste dias, vagas e questões das provas e baixe as planilhas do processo seletivo.",
+    "palavras": [
+      "clam",
+      "relatórios",
+      "planilha",
+      "excel",
+      "xlsx",
+      "conferência",
+      "pendências cadastrais",
+      "provas 1º dia",
+      "inscritos por liga",
+      "correção",
+      "vagas",
+      "questões"
+    ],
+    "passos": [
+      {
+        "texto": "Na página do processo (CLAM > Gerenciar), clique em Relatórios e correção.",
+        "imagem": "clam-baixar-planilhas-1.webp"
+      },
+      {
+        "texto": "Em Conferência antes do download, veja o total de inscrições válidas, quantas ainda estão sem provas escolhidas e quantos cadastros estão incompletos. Clique em Ver pendências cadastrais para saber quem precisa corrigir o cadastro.",
+        "imagem": "clam-baixar-planilhas-2.webp"
+      },
+      {
+        "texto": "Depois de corrigir cadastros (veja Usuários), clique em Atualizar conferência para recontar.",
+        "imagem": "clam-baixar-planilhas-3.webp"
+      },
+      {
+        "texto": "Em Dias, vagas e questões, escolha como separar os dias (pelas datas cadastradas ou pelo arquivo de dias importado), confira as datas do 1º e do 2º dia e preencha as Vagas na liga e as Questões de cada prova.",
+        "imagem": "clam-baixar-planilhas-4.webp"
+      },
+      {
+        "texto": "Clique em Salvar configuração. A mensagem Configuração salva aparece no alto da página.",
+        "imagem": "clam-baixar-planilhas-5.webp"
+      },
+      {
+        "texto": "Em Baixar planilhas, clique na lista que precisa: Todas as inscrições, Provas 1º dia, Provas 2º dia, Inscritos por liga, Matrículas por prova ou Correção. O navegador baixa um arquivo .xlsx. Para uma liga só, use o botão Correção: e a sigla.",
+        "imagem": "clam-baixar-planilhas-6.webp"
+      }
+    ],
+    "dicas": [
+      "Antes de baixar, olhe a Conferência: candidatos sem provas escolhidas e cadastros incompletos aparecem ali.",
+      "Os downloads usam a configuração salva. Se mudar dias, vagas ou questões, clique em Salvar configuração antes de baixar.",
+      "A planilha Todas as inscrições inclui CPF e contato dos candidatos: guarde com cuidado. As listas por dia e por liga levam só o necessário.",
+      "Provas sem dia definido não aparecem nas listas do 1º e do 2º dia."
+    ],
+    "video": "clam-baixar-planilhas.mp4",
+    "poster": "clam-baixar-planilhas-capa.webp",
+    "duracao": 35.4
+  },
+  {
+    "slug": "clam-importar-notas",
+    "titulo": "CLAM: importar notas, dias e vagas",
+    "categoria": "CLAM",
+    "papel": "admin",
+    "resumo": "Envie a planilha preenchida com as notas, os dias das provas ou as vagas por liga, confira a prévia e só então salve.",
+    "palavras": [
+      "clam",
+      "importar",
+      "notas",
+      "correção",
+      "planilha",
+      "excel",
+      "xlsx",
+      "dias das provas",
+      "vagas por liga",
+      "prévia",
+      "conferir arquivo",
+      "modelo"
+    ],
+    "passos": [
+      {
+        "texto": "Na tela Relatórios e correção, role até Importar arquivo.",
+        "imagem": "clam-importar-notas-1.webp"
+      },
+      {
+        "texto": "Em Tipo de importação, escolha o que vai enviar: Notas de correção, Dias das provas ou Vagas por liga. Para dias e vagas aparece o botão Baixar modelo: use-o como base da planilha.",
+        "imagem": "clam-importar-notas-2.webp"
+      },
+      {
+        "texto": "Em Arquivo Excel, escolha a planilha preenchida (formato .xlsx, até 10 MB).",
+        "imagem": "clam-importar-notas-3.webp"
+      },
+      {
+        "texto": "Clique em Conferir arquivo. A prévia mostra, linha a linha, o candidato, a prova, a nota Anterior e a nova. Nada foi salvo ainda.",
+        "imagem": "clam-importar-notas-4.webp"
+      },
+      {
+        "texto": "Se a prévia estiver certa e sem erros, clique em Confirmar e salvar. A mensagem mostra quantas alterações foram salvas e quantas linhas ficaram sem alteração.",
+        "imagem": "clam-importar-notas-5.webp"
+      }
+    ],
+    "dicas": [
+      "Conferir arquivo mostra uma prévia e não salva nada. Só Confirmar e salvar grava as alterações.",
+      "Na correção, preencha só a coluna Nota com acertos inteiros. Célula vazia não altera a nota; zero é zero acertos.",
+      "O arquivo precisa ser .xlsx de até 10 MB, sem fórmulas, com matrículas no formato Texto (para manter os zeros) e do mesmo processo.",
+      "Para Dias das provas e Vagas por liga, baixe o modelo antes e preencha em cima dele."
+    ],
+    "video": "clam-importar-notas.mp4",
+    "poster": "clam-importar-notas-capa.webp",
+    "duracao": 34.8
+  },
+  {
+    "slug": "clam-reconciliar-pagamento",
+    "titulo": "CLAM: reconciliar um pagamento",
+    "categoria": "CLAM",
+    "papel": "admin",
+    "resumo": "Ferramenta de suporte: consulte um pagamento no provedor pelo ID da sessão de pagamento e acerte a situação do candidato.",
+    "palavras": [
+      "clam",
+      "pagamento",
+      "reconciliar",
+      "reconciliação",
+      "sessão de pagamento",
+      "mercado pago",
+      "suporte",
+      "candidato",
+      "inscrição paga"
+    ],
+    "passos": [
+      {
+        "texto": "Na página do processo (CLAM > Gerenciar), clique em Ferramenta de suporte: reconciliar pagamento para abrir a caixa.",
+        "imagem": "clam-reconciliar-pagamento-1.webp"
+      },
+      {
+        "texto": "Em ID da sessão de pagamento, digite o código da sessão do candidato.",
+        "imagem": "clam-reconciliar-pagamento-2.webp"
+      },
+      {
+        "texto": "Clique em Consultar e reconciliar. O painel consulta o provedor e acerta a situação do pagamento.",
+        "imagem": "clam-reconciliar-pagamento-3.webp"
+      },
+      {
+        "texto": "A mensagem Pagamento consultado e situação reconciliada confirma. Confira os cartões Pagamentos confirmados e Vagas restantes no alto da página.",
+        "imagem": "clam-reconciliar-pagamento-4.webp"
+      }
+    ],
+    "dicas": [
+      "Use só quando um candidato diz que pagou e a inscrição não foi confirmada. É uma ferramenta de suporte, não faz parte do uso diário.",
+      "A consulta vai ao provedor de pagamento e pode mudar a situação do pagamento do candidato. Confira o ID antes de clicar.",
+      "O ID da sessão de pagamento vem do comprovante ou do suporte do provedor."
+    ],
+    "video": "clam-reconciliar-pagamento.mp4",
+    "poster": "clam-reconciliar-pagamento-capa.webp",
+    "duracao": 21.2
+  },
+  {
+    "slug": "como-o-aluno-ve-o-certificado",
+    "titulo": "Como o aluno vê e baixa o certificado",
+    "categoria": "Lado do aluno",
+    "papel": "admin",
+    "resumo": "Veja o caminho que o aluno faz no site do DADG para achar, abrir e baixar o certificado em PDF.",
+    "palavras": [
+      "aluno",
+      "baixar certificado",
+      "pdf",
+      "consulta de certificados",
+      "site do dadg",
+      "meu certificado",
+      "codigo verificador",
+      "certificado liberado"
+    ],
+    "passos": [
+      {
+        "texto": "No site do DADG (dadg.com.br), o aluno abre a página Certificados, a consulta oficial de certificados.",
+        "imagem": "como-o-aluno-ve-o-certificado-1.webp"
+      },
+      {
+        "texto": "No campo de busca, ele digita o nome, o e-mail, o CPF ou o nome do evento e clica em Buscar.",
+        "imagem": "como-o-aluno-ve-o-certificado-2.webp"
+      },
+      {
+        "texto": "Cada certificado liberado aparece com o nome do evento, o titular e o código verificador. Ele clica no certificado para abrir.",
+        "imagem": "como-o-aluno-ve-o-certificado-3.webp"
+      },
+      {
+        "texto": "O certificado abre na tela, já com o nome, o texto e a carga horária. Os botões de cima ajustam o tamanho da visualização.",
+        "imagem": "como-o-aluno-ve-o-certificado-4.webp"
+      },
+      {
+        "texto": "Para guardar ou imprimir, ele clica em Baixar certificado e recebe o arquivo em PDF.",
+        "imagem": "como-o-aluno-ve-o-certificado-5.webp"
+      }
+    ],
+    "dicas": [
+      "Só aparecem para o aluno os certificados liberados; rascunhos e excluídos ficam escondidos.",
+      "A consulta aceita nome, e-mail, CPF ou nome do evento (mínimo de 3 letras).",
+      "Com o CPF igual ao do cadastro, o certificado também aparece no perfil do aluno no site."
+    ],
+    "video": "como-o-aluno-ve-o-certificado.mp4",
+    "poster": "como-o-aluno-ve-o-certificado-capa.webp",
+    "duracao": 29.7
   }
 ]
