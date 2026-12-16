@@ -21,6 +21,22 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
   const { lista: inscritos, erro: erroInscritos, tentarNovamente } = useInscritos(id);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<"nao" | "falha" | null>(null);
+  // Total real de certificados do evento (inclui os emitidos por planilha, sem inscrição: eventos "Apenas certificados").
+  const [certsEvento, setCertsEvento] = useState<{ total: number; liberados: number } | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    fetch(`/api/v1/admin/events/${id}/certificates`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { certificates?: { isReady?: boolean; revokedAt?: string | null }[] } | null) => {
+        if (!vivo || !d?.certificates) return;
+        const validos = d.certificates.filter((c) => !c.revokedAt);
+        setCertsEvento({ total: validos.length, liberados: validos.filter((c) => c.isReady).length });
+      })
+      .catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, [id]);
   const acoes = useAcoesEvento(() => router.push("/todosEventos"));
 
   const carregar = useCallback(async () => {
@@ -120,7 +136,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
             { rotulo: "Inscritos", valor: <>{total == null ? "—" : numBR(total)} <small>/ {numBR(vagas)}</small></>, nota: total == null ? "vagas livres indisponíveis" : `${numBR(Math.max(0, vagas - total))} vagas livres` },
             { rotulo: "Presentes agora", valor: atual && inscritos ? numBR(presentesAgora) : "—", nota: atual ? `${atual.description || "etapa"}, ${hm(atual.ini)} às ${hm(atual.fim)}` : "nenhuma etapa acontecendo" },
             { rotulo: "Etapas", valor: numBR(etapas.length), nota: `presença mínima ${minimo}%` },
-            { rotulo: "Certificados", valor: inscritos ? numBR(comCert) : "—", nota: terminou ? "evento encerrado" : ultima ? `liberar após ${dm(ultima.fim)} às ${hm(ultima.fim)}` : "sem etapas" },
+            { rotulo: "Certificados", valor: certsEvento ? numBR(certsEvento.total) : inscritos ? numBR(comCert) : "—", nota: certsEvento && certsEvento.total ? `${numBR(certsEvento.liberados)} liberado(s)` : terminou ? "evento encerrado" : ultima ? `liberar após ${dm(ultima.fim)} às ${hm(ultima.fim)}` : "sem etapas" },
           ]}
         />
         <div className="colunas">
