@@ -72,6 +72,8 @@ export const API_ROUTE_MAP: RouteConfig[] = [
   { path: "^/_next/", isPublic: true },
   { path: "^/auth(/.*)?$", isPublic: true },
   { path: "^/not-allowed$", isPublic: true },
+  { path: "^/entrar$", isPublic: true },
+  { path: "^/v2/.+\\.(png|woff2)$", isPublic: true },
   {
     path: "^/api/selective-processes/checkout$",
     method: "POST",

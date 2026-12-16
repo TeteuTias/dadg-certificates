@@ -1,0 +1,54 @@
+/* Ajustes do painel v2 sobre o globals.css da v1 (que pinta o body de azul-escuro e texto claro). */
+html[data-tema] body {
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: var(--fonte);
+  font-size: var(--t-14);
+  line-height: var(--altura-linha);
+}
+html[data-tema] { color-scheme: light; }
+html[data-tema="escuro"] { color-scheme: dark; }
+
+/* menu da conta, ancorado no rodapé da barra lateral */
+.menu-conta { position: fixed; left: 12px; bottom: 64px; width: 248px; z-index: 55; }
+.app[data-lateral="recolhida"] .menu-conta { left: 64px; }
+@media (max-width: 899px) {
+  .menu-conta { left: 12px; right: 12px; top: 60px; bottom: auto; width: auto; }
+}
+.menu a.perigo { color: var(--perigo); }
+
+/* a folha guarda telas antigas (v1, fundo escuro) até cada uma ser refeita: elas vêm sem .pagina */
+.folha { overflow: clip; }
+.folha > :not(.pagina):not(.faixa-estado):not(.v2) {
+  --texto-legado: #e0e7ff;
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #1e40af 100%);
+  color: var(--texto-legado);
+  border-radius: inherit;
+  min-height: calc(100vh - 18px);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+/* telas sem barra lateral (Entrar, Acesso negado para quem não é da equipe) */
+.sem-lateral { min-height: 100vh; background: var(--fundo); }
+
+/* botão de copiar código no toast escuro */
+.toast .codigo-erro { margin-top: 6px; }
+.toast__codigo { display: block; margin-top: 4px; }
+
+/* campos nativos dentro do sistema */
+.chave, .marcar { background: none; border: 0; padding: 0; color: inherit; text-align: left; }
+.chave[disabled] { opacity: .5; cursor: not-allowed; }
+
+/* barra de progresso (liberação de certificados, envios) */
+.progresso { height: 8px; border-radius: 4px; background: var(--superficie-3); overflow: hidden; }
+.progresso > i { display: block; height: 100%; background: var(--acento); border-radius: 4px; transition: width var(--medio) var(--curva); }
+.progresso--ok > i { background: var(--ok); }
+.progresso--erro > i { background: var(--perigo); }
+
+/* topo dos formulários longos com o estado do rascunho */
+.topo-form { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+
+/* modelo em miniatura */
+.miniatura { width: 100%; aspect-ratio: 1.414; object-fit: cover; border-radius: var(--raio-2); background: var(--superficie-3); box-shadow: 0 0 0 1px var(--borda); display: block; }
+.grade-cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+@media (max-width: 599px) { .grade-cartoes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }

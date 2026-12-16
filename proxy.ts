@@ -43,8 +43,21 @@ export async function proxy(request: NextRequest) {
       access.code === "ADMIN_ACCESS_DENIED" &&
       request.nextUrl.pathname !== "/presenca" &&
       (await keeper.identifyStaff())?.role === "operator";
-    const destination = isOperator ? "/presenca" : access.status === 403 ? "/not-allowed" : "/auth/login";
-    const response = NextResponse.redirect(new URL(destination, process.env.APP_BASE_URL || request.nextUrl.origin)); // atrás do Caddy a origem da requisição é interna
+    const base = process.env.APP_BASE_URL || request.nextUrl.origin; // atrás do Caddy a origem da requisição é interna
+    let destination: URL;
+    if (isOperator) destination = new URL("/presenca", base);
+    else if (access.status === 403) {
+      // Acesso negado diz qual área a pessoa tentou abrir.
+      destination = new URL("/not-allowed", base);
+      destination.searchParams.set("area", request.nextUrl.pathname);
+    } else {
+      // Tela de entrada do painel; volta para onde a pessoa estava depois de entrar.
+      destination = new URL("/entrar", base);
+      const volta = request.nextUrl.pathname + request.nextUrl.search;
+      if (volta !== "/") destination.searchParams.set("volta", volta);
+      if (request.cookies.getAll().some((c) => c.name.startsWith("dadg_admin_session"))) destination.searchParams.set("expirou", "1");
+    }
+    const response = NextResponse.redirect(destination);
     response.headers.set("Cache-Control", "private, no-store");
     return response;
   }
