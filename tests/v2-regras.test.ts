@@ -251,3 +251,58 @@ test("e-mail do certificado: logo embutida, nome, evento, código e sem script",
   assert.ok(!/<script/i.test(m.html));
   assert.match(m.texto, /Baixar o PDF: https?:\/\//);
 });
+
+// ---------- migrações (sempre contra o Mongo em memória) ----------
+test("migração 02: simula sem gravar, aplica uma vez e é idempotente; recusa arquivo que não existe", async () => {
+  // @ts-expect-error módulo .mjs sem tipos
+  const m02 = await import("../scripts/migracoes-v2/02-fundos-sumidos.mjs");
+  const db = mongoose.connection.db!;
+  const { ObjectId } = mongoose.mongo;
+  await db.collection("certificates.events").insertMany([
+    { _id: new ObjectId("6af4de89d0d94ae86e809702"), eventName: "I CIEPS", templatePath: " 1CIEPS.png" },
+    { _id: new ObjectId("699e35b14488b1da3bed2712"), eventName: "asdfasidf", templatePath: "x.png", templateVersePath: "aosijdsd" },
+    { _id: new ObjectId("699e36314488b1da3bed2716"), eventName: "teste", templatePath: "x.png", templateVersePath: "aosijdsd" },
+  ]);
+  await db.collection("certificates.datails").insertMany([
+    ...Array.from({ length: 3 }, () => ({ certificatePath: "coeps2025.png", ownerName: "Vitor Virginio Barcelos" })),
+    ...Array.from({ length: 2 }, () => ({ certificatePath: "DADGSilvio2026.png", ownerName: "Gabriel Ramalho" })),
+  ]);
+  assert.deepEqual(m02.ARQUIVOS_A_CORRIGIR, [" 1CIEPS.png", "coeps2025.png", "DADGSilvio2026.png", "aosijdsd"]);
+  const existe = async (k: string) => k !== "Silvio.2026.novo.png";
+
+  const sim = await m02.rodar(db, false, {}, existe);
+  assert.ok(sim.every((l: string) => l.startsWith("(corrigiria)")), sim.join("\n"));
+  assert.equal(await db.collection("certificates.datails").countDocuments({ certificatePath: "coeps2025.png" }), 3);
+
+  const recusa = await m02.rodar(db, true, { silvio: "Silvio.2026.novo.png" }, existe);
+  assert.ok(recusa.some((l: string) => l.startsWith("! Silvio")));
+  assert.equal(await db.collection("certificates.datails").countDocuments({ certificatePath: "DADGSilvio2026.png" }), 2);
+
+  await m02.rodar(db, true, {}, existe);
+  assert.equal((await db.collection("certificates.events").findOne({ _id: new ObjectId("6af4de89d0d94ae86e809702") }))?.templatePath, "1CIEPS.png");
+  assert.equal(await db.collection("certificates.datails").countDocuments({ certificatePath: "coeps2025.jpeg" }), 3);
+  assert.equal(await db.collection("certificates.datails").countDocuments({ certificatePath: "DADG-silvio-imepac-2026.png" }), 2);
+  assert.equal(await db.collection("certificates.events").countDocuments({ templateVersePath: "aosijdsd" }), 0);
+  const denovo = await m02.rodar(db, true, {}, existe);
+  assert.ok(denovo.every((l: string) => l.startsWith("=")), denovo.join("\n"));
+});
+
+test("migrações 01 e 03: índices e biblioteca de modelos sem duplicar", async () => {
+  // @ts-expect-error módulo .mjs sem tipos
+  const m01 = await import("../scripts/migracoes-v2/01-indices.mjs");
+  // @ts-expect-error módulo .mjs sem tipos
+  const m03 = await import("../scripts/migracoes-v2/03-biblioteca-modelos.mjs");
+  const db = mongoose.connection.db!;
+  await db.collection("painel.modelos").deleteMany({});
+  const sim = await m01.rodar(db, false);
+  assert.ok(sim.some((l: string) => l.startsWith("(criaria)")));
+  await m01.rodar(db, true);
+  assert.ok((await m01.rodar(db, true)).every((l: string) => l.startsWith("=")));
+  const r1 = await m03.rodar(db, true, async () => true);
+  const n = await db.collection("painel.modelos").countDocuments();
+  assert.ok(n > 0, r1.join("\n"));
+  await m03.rodar(db, true, async () => true);
+  assert.equal(await db.collection("painel.modelos").countDocuments(), n);
+  assert.equal(m03.colecaoDoArquivo("1CIEPS.png"), "CIEPS");
+  assert.equal(m03.nomeDoArquivo("Modelo-COEPS-2025.png"), "Modelo COEPS 2025");
+});

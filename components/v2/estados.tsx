@@ -168,7 +168,8 @@ export function RascunhoRecuperado({ quando, sobre, aoContinuar, aoDescartar }: 
 }
 
 /** "Salvo automaticamente às 14:32" ou "Sem internet: guardado neste aparelho, envia quando voltar". */
-export function SalvoAuto({ estado, hora }: { estado: "ocioso" | "salvando" | "salvo" | "offline" | "erro"; hora?: string | null }) {
+export type EstadoSalvo = "ocioso" | "salvando" | "salvo" | "offline" | "erro";
+export function SalvoAuto({ estado, hora }: { estado: EstadoSalvo; hora?: string | null }) {
   if (estado === "ocioso" && !hora) return null;
   if (estado === "offline")
     return (
