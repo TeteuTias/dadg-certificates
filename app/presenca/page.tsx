@@ -1,91 +1,115 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, Loader2, QrCode, Users } from "lucide-react";
-import { PoppinsFontLib } from "@/public/fonts/lib/Poppins";
-import "../todosEventos/[id]/presenca/page.css";
+import { Aviso, Etiqueta, Icone, TopoPagina } from "@/components/v2/ui";
+import { ErroCarregar, Esqueleto, Vazio } from "@/components/v2/estados";
+import { api, erroDe } from "@/lib/v2/api";
 
 interface AttendanceEvent {
-    _id: string;
-    eventName: string;
-    eventType: string;
-    startDate: string;
-    endDate: string;
-    stages: number;
-    finished: boolean;
+  _id: string;
+  eventName: string;
+  eventType: string;
+  startDate: string;
+  endDate: string;
+  stages: number;
+  finished: boolean;
 }
 
 function formatPeriod(event: AttendanceEvent) {
-    const start = new Date(event.startDate);
-    const end = new Date(event.endDate);
-    const date: Intl.DateTimeFormatOptions = { day: "2-digit", month: "2-digit", year: "numeric" };
-    const time: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit" };
-    const sameDay = start.toDateString() === end.toDateString();
-    return sameDay
-        ? `${start.toLocaleDateString("pt-BR", date)}, ${start.toLocaleTimeString("pt-BR", time)} às ${end.toLocaleTimeString("pt-BR", time)}`
-        : `${start.toLocaleDateString("pt-BR", date)} a ${end.toLocaleDateString("pt-BR", date)}`;
+  const start = new Date(event.startDate);
+  const end = new Date(event.endDate);
+  const date: Intl.DateTimeFormatOptions = { day: "2-digit", month: "2-digit", year: "numeric" };
+  const time: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit" };
+  const sameDay = start.toDateString() === end.toDateString();
+  return sameDay
+    ? `${start.toLocaleDateString("pt-BR", date)}, ${start.toLocaleTimeString("pt-BR", time)} às ${end.toLocaleTimeString("pt-BR", time)}`
+    : `${start.toLocaleDateString("pt-BR", date)} a ${end.toLocaleDateString("pt-BR", date)}`;
 }
+
+/** Acontecendo agora: entre o início e o fim da programação. */
+const acontecendo = (e: AttendanceEvent) => {
+  const agora = Date.now();
+  return !e.finished && new Date(e.startDate).getTime() <= agora && agora <= new Date(e.endDate).getTime();
+};
 
 /**
  * Entrada da operação de presença: lista os eventos publicados para o
  * administrador ou o operador escolher onde vai ler os QR Codes.
  */
 export default function PresencaEventosPage() {
-    const [events, setEvents] = useState<AttendanceEvent[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
-    const [error, setError] = useState("");
+  const [events, setEvents] = useState<AttendanceEvent[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<{ mensagem: string; codigo: string } | null>(null);
 
-    useEffect(() => {
-        let active = true;
-        fetch("/api/v1/events/attendance")
-            .then(async (res) => {
-                const data = await res.json().catch(() => ({}));
-                if (!res.ok) throw new Error(data.error || "Não foi possível carregar os eventos.");
-                if (active) setEvents(data.data || []);
-            })
-            .catch((caught) => { if (active) setError(caught instanceof Error ? caught.message : "Erro de conexão."); })
-            .finally(() => { if (active) setIsLoading(false); });
-        return () => { active = false; };
-    }, []);
+  const carregar = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const data = await api<{ data?: AttendanceEvent[] }>("/api/v1/events/attendance");
+      setEvents(data.data || []);
+    } catch (e) {
+      const x = erroDe(e);
+      setError({ mensagem: x.mensagem || "Não foi possível carregar os eventos.", codigo: x.codigo || "DADG-PRE-101" });
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
-    return (
-        <main className="presenca-page" style={PoppinsFontLib.style}>
-            <div className="presenca-shell">
-                <header className="presenca-header">
-                    <div className="presenca-title-area">
-                        <h1 className="presenca-title"><QrCode size={28} />Presença</h1>
-                        <p className="presenca-subtitle">Escolha o evento para ler os QR Codes e registrar entradas e saídas.</p>
-                    </div>
-                </header>
+  useEffect(() => {
+    void carregar();
+  }, [carregar]);
 
-                {isLoading ? (
-                    <div className="presenca-loading"><Loader2 size={32} className="spin" /><p>Carregando eventos...</p></div>
-                ) : error ? (
-                    <div className="glass-card presenca-empty" role="alert"><p>{error}</p></div>
-                ) : events.length === 0 ? (
-                    <div className="glass-card presenca-empty"><CalendarDays size={40} /><p>Nenhum evento publicado com cronograma.</p></div>
-                ) : (
-                    <div className="presenca-list">
-                        {events.map((event) => (
-                            <div key={event._id} className={`glass-card participant-row ${event.finished ? "row-absent" : "row-present"}`}>
-                                <div className="participant-info">
-                                    <span className="participant-name">{event.eventName}</span>
-                                    <span className="participant-email">{formatPeriod(event)}</span>
-                                    <span className="participant-cpf">
-                                        {event.eventType} · {event.stages} {event.stages === 1 ? "etapa" : "etapas"}{event.finished ? " · encerrado" : ""}
-                                    </span>
-                                </div>
-                                <div className="participant-actions">
-                                    <Link href={`/todosEventos/${event._id}/presenca`} className="glass-button glass-button-primary manual-checkin-btn">
-                                        <Users size={14} />Abrir lista
-                                    </Link>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                )}
-            </div>
-        </main>
-    );
+  // O evento acontecendo agora vem primeiro.
+  const ordenados = [...events].sort((a, b) => Number(acontecendo(b)) - Number(acontecendo(a)));
+
+  return (
+    <div className="pagina pagina--estreita">
+      <TopoPagina titulo="Presença" trilha={[["Painel", "/"], ["Presença"]]} desc="Escolha o evento para ler os QR Codes e registrar entradas e saídas." />
+      {isLoading ? (
+        <Esqueleto texto="Carregando eventos…" linhas={3} />
+      ) : error ? (
+        <ErroCarregar titulo="Não foi possível carregar os eventos." texto="O servidor não respondeu. Tente de novo em alguns segundos." codigo={error.codigo} aoTentar={carregar} />
+      ) : events.length === 0 ? (
+        <Vazio
+          icone="qrcode"
+          titulo="Nenhum evento publicado com cronograma."
+          texto="A lista de presença aparece para eventos com etapas cadastradas e status Inscrições abertas ou Inscrições fechadas. Rascunhos não aparecem aqui."
+          acoes={
+            <Link className="botao" href="/todosEventos">
+              Ver eventos
+            </Link>
+          }
+        />
+      ) : (
+        <div className="pilha">
+          {ordenados.map((event) => {
+            const agora = acontecendo(event);
+            return (
+              <Link key={event._id} href={`/todosEventos/${event._id}/presenca`} className={`cartao evento-presenca${agora ? " evento-presenca--agora" : ""}`}>
+                <span className="lista__icone">
+                  <Icone nome={agora ? "qrcode" : "eventos"} tam={20} />
+                </span>
+                <div className="cresce">
+                  <div className="linha quebra">
+                    <span className="medio">{event.eventName}</span>
+                    {agora ? <Etiqueta tipo="ok">Acontecendo agora</Etiqueta> : event.finished ? <Etiqueta>Encerrado</Etiqueta> : null}
+                  </div>
+                  <div className="pequeno apoio" style={{ marginTop: 4 }}>
+                    {formatPeriod(event)} · {event.stages} {event.stages === 1 ? "etapa" : "etapas"}
+                  </div>
+                  <div className="pequeno fraco">{event.eventType}</div>
+                </div>
+                <span className={`botao${agora ? " botao--primario" : ""}`}>
+                  Abrir lista
+                  <Icone nome="seta-direita" />
+                </span>
+              </Link>
+            );
+          })}
+          <Aviso tipo="info">Só aparecem eventos com etapas cadastradas e status Inscrições abertas ou Inscrições fechadas. Rascunhos não aparecem aqui.</Aviso>
+        </div>
+      )}
+    </div>
+  );
 }
