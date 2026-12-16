@@ -517,9 +517,9 @@ h3 { font-size: var(--t-14); font-weight: var(--peso-forte); line-height: var(--
 .opcoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-2); }
 .opcoes--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .opcoes[style*="--n"] { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
-.opcao { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--borda); border-radius: var(--raio-3); cursor: pointer; background: var(--superficie); }
+.opcao { display: flex; gap: 10px; align-items: center; padding: 12px; border: 1px solid var(--borda); border-radius: var(--raio-3); cursor: pointer; background: var(--superficie); }
 .opcao:hover { border-color: var(--borda-forte); }
-.opcao > i { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--borda-forte); flex: none; margin-top: 2px; }
+.opcao > i { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--borda-forte); flex: none; }
 .opcao[aria-checked="true"] { border-color: var(--acento); box-shadow: inset 0 0 0 1px var(--acento); }
 .opcao[aria-checked="true"] > i { border: 5px solid var(--acento); }
 .opcao strong { display: block; font-size: var(--t-13); font-weight: var(--peso-medio); }
@@ -636,8 +636,8 @@ kbd {
 .paginacao { display: flex; align-items: center; gap: var(--e-2); }
 
 /* ---------- Aviso em linha ---------- */
-.aviso { display: flex; gap: 10px; padding: 12px 14px; border-radius: var(--raio-3); background: var(--superficie-2); border: 1px solid var(--borda); font-size: var(--t-13); color: var(--texto-2); }
-.aviso > .icone { width: 18px; height: 18px; margin-top: 1px; color: var(--texto-3); }
+.aviso { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: var(--raio-3); background: var(--superficie-2); border: 1px solid var(--borda); font-size: var(--t-13); color: var(--texto-2); }
+.aviso > .icone { width: 18px; height: 18px; flex: none; color: var(--texto-3); }
 .aviso strong { color: var(--texto); font-weight: var(--peso-medio); }
 .aviso--atencao { background: var(--atencao-suave); border-color: color-mix(in srgb, var(--atencao) 25%, transparent); color: var(--texto); }
 .aviso--atencao > .icone { color: var(--atencao); }
@@ -661,7 +661,7 @@ kbd {
 .sobreposicao { position: fixed; inset: 0; background: var(--sobreposicao); display: grid; place-items: center; padding: var(--e-4); z-index: 60; }
 .dialogo { width: min(100%, 460px); background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio-4); box-shadow: var(--sombra-3); }
 .dialogo--largo { width: min(100%, 640px); }
-.dialogo__topo { display: flex; gap: var(--e-3); padding: 20px 20px 0; align-items: flex-start; }
+.dialogo__topo { display: flex; gap: var(--e-3); padding: 20px 20px 0; align-items: center; }
 .dialogo__marca { width: 36px; height: 36px; border-radius: var(--raio-3); display: grid; place-items: center; flex: none; background: var(--superficie-2); border: 1px solid var(--borda); color: var(--texto-2); }
 .dialogo__marca--perigo { background: var(--perigo-suave); border-color: transparent; color: var(--perigo); }
 .dialogo__topo h2 { font-size: var(--t-16); }
@@ -671,8 +671,8 @@ kbd {
 
 /* ---------- Toast ---------- */
 .toasts { position: fixed; right: 20px; bottom: 20px; display: flex; flex-direction: column; gap: var(--e-2); z-index: 70; width: 360px; }
-.toast { display: flex; gap: 10px; align-items: flex-start; padding: 12px 12px 12px 14px; background: var(--texto); color: var(--texto-inverso); border-radius: var(--raio-3); box-shadow: var(--sombra-3); font-size: var(--t-13); }
-.toast > .icone { width: 18px; height: 18px; margin-top: 1px; }
+.toast { display: flex; gap: 10px; align-items: center; padding: 12px 12px 12px 14px; background: var(--texto); color: var(--texto-inverso); border-radius: var(--raio-3); box-shadow: var(--sombra-3); font-size: var(--t-13); }
+.toast > .icone { width: 18px; height: 18px; flex: none; }
 .toast--ok > .icone { color: #7fd1a6; }
 .toast--erro > .icone { color: #f5a59d; }
 .toast strong { display: block; font-weight: var(--peso-medio); }

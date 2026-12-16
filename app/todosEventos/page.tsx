@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 // Lista de eventos: busca (nome, descrição, tipo ou ID), filtros salvos, ordenação, Carregar mais,
 // atalhos por linha e menu com Arquivar e Excluir (lixeira de 7 dias).
 
@@ -14,6 +15,7 @@ type Resp = { data: EventoLista[]; total: number; page: number; limit: number; h
 type Filtro = "todos" | "abertas" | "acontecendo" | "rascunho" | "arquivado";
 
 export default function Page() {
+  const router = useRouter();
   const [isLoading, setLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [erro, setErro] = useState(false);
@@ -161,6 +163,8 @@ export default function Page() {
         />
       ) : (
         <Tabela
+          aoAbrir={(ev) => router.push(`/todosEventos/${ev._id}`)}
+          rotuloAbrir={(ev) => `Abrir ${ev.eventName}`}
           linhas={linhas}
           chave={(ev) => String(ev._id)}
           colunas={[

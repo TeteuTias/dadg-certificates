@@ -179,7 +179,7 @@ export default function Usuario({ id }: { id: string }) {
               {audit.length ? (
                 <ul className="lista lista--sem-borda">
                   {audit.map((a) => (
-                    <li className="lista__item" key={a.id} style={{ alignItems: "flex-start" }}>
+                    <li className="lista__item" key={a.id} style={{ alignItems: "center" }}>
                       <span className="lista__icone">
                         <Icone nome="historico" tam={16} />
                       </span>

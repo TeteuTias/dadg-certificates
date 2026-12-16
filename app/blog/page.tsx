@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 // Blog: publicações com situação, autor, interações e datas. Excluir manda para a lixeira por 7 dias
 // (POST /api/v2/lixeira {tipo:"post"}), levando comentários, curtidas e favoritos, com Desfazer.
 // A lista continua no GET /api/v1/blog/admin/posts (paginação limit/skip do v1).
@@ -30,6 +31,7 @@ const POR_PAGINA = 20;
 const SITE = "https://dadg.com.br";
 
 export default function BlogPagina() {
+  const router = useRouter();
   const toast = useToast();
   const [pagina, setPagina] = useState(1);
   const [lista, setLista] = useState<Lista | null>(null);
@@ -170,6 +172,7 @@ export default function BlogPagina() {
           </div>
           {linhas.length ? (
             <Tabela<Post>
+              aoAbrir={(p) => router.push(`/blog/editor/${p._id}`)}
               colunas={[
                 {
                   titulo: "Publicação",

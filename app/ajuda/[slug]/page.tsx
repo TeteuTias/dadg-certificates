@@ -59,7 +59,7 @@ export default async function ArtigoAjudaPage({ params }: { params: Promise<{ sl
             <h2 style={{ marginBottom: 14 }}>Passo a passo</h2>
             <ol className="pilha" style={{ gap: 14 }}>
               {artigo.passos.map((p, n) => (
-                <li key={n} className="linha" style={{ alignItems: "flex-start", gap: 12 }}>
+                <li key={n} className="linha" style={{ alignItems: "center", gap: 12 }}>
                   <b className="num art-passo">{n + 1}</b>
                   <div style={{ paddingTop: 2, minWidth: 0 }}>
                     <span>{p.texto}</span>

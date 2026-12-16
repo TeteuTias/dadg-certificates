@@ -263,6 +263,7 @@ export default function Usuarios() {
             ) : (
               <div aria-busy={carregando} style={{ opacity: carregando ? 0.6 : 1 }}>
                 <Tabela
+                  aoAbrir={(l) => router.push(`/usuarios/${l.id}`)}
                   colunas={colunas}
                   linhas={dados.data}
                   chave={(l) => l.id}

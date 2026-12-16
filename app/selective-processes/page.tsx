@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 // CLAM: processos seletivos em tabela, com situação pelas datas, criar processo em diálogo e excluir pelo menu de cada linha.
 // Mesmas rotas do v1: GET/POST /api/admin/selective-processes/selection-processes e DELETE .../[id]
 // (o DELETE só é aceito sem inscrições nem cobranças; processo não tem lixeira, a exclusão é definitiva).
@@ -16,6 +17,7 @@ const VAZIO = { title: "", registrationStartDate: "", registrationEndDate: "", m
 type Erros = Partial<Record<keyof typeof VAZIO | "geral", { msg: string; codigo?: string }>>;
 
 export default function ProcessosClam() {
+  const router = useRouter();
   const toast = useToast();
   const [itens, setItens] = useState<Processo[] | null>(null);
   const [erro, setErro] = useState<{ msg: string; codigo: string | null } | null>(null);
@@ -153,6 +155,7 @@ export default function ProcessosClam() {
         />
       ) : (
         <Tabela<Processo>
+          aoAbrir={(p) => router.push(`/selective-processes/${p.id}`)}
           colunas={[
             {
               titulo: "Processo",

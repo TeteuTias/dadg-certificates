@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 // Todos os fundos da biblioteca, um por linha, com coleção, lado e uso (para conferir que nada ficou de fora).
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -64,6 +65,7 @@ const COLUNAS: Coluna<Modelo>[] = [
 ];
 
 export default function Todos() {
+  const router = useRouter();
   const { modelos, erro, carregar } = useModelos();
   const [busca, setBusca] = useState("");
   const [colecao, setColecao] = useState("");
@@ -128,6 +130,7 @@ export default function Todos() {
           </div>
           {lista.length ? (
             <Tabela
+              aoAbrir={(m) => router.push(`/modelos/${m.id}`)}
               cls="tabela-fundos"
               colunas={COLUNAS}
               linhas={lista}

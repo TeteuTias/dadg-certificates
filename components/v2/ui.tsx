@@ -1,7 +1,7 @@
 "use client";
 // Peças do sistema visual v2 (mesmas classes da maquete aprovada em izi/clientes/dadg/painel-v2/css).
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type ReactNode, type ButtonHTMLAttributes, type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type MouseEvent as CliqueReact, type KeyboardEvent as TeclaReact, type ButtonHTMLAttributes, type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import type { NomeIcone } from "./sprite";
 
 export function Icone({ nome, tam, className = "" }: { nome: NomeIcone; tam?: 12 | 16 | 20 | 24; className?: string }) {
@@ -224,7 +224,14 @@ export function Numeros({ itens, compacto }: { itens: NumeroItem[]; compacto?: b
 
 export type Coluna<T> = { titulo: ReactNode; cls?: string; rotulo?: string; celula: (l: T) => ReactNode; celCls?: string | ((l: T) => string) };
 /** Tabela que vira cartões no celular (td com data-rotulo). */
-export function Tabela<T>({ colunas, linhas, chave, rodape, topo, cls = "", linhaCls }: { colunas: Coluna<T>[]; linhas: T[]; chave: (l: T) => string; rodape?: ReactNode; topo?: ReactNode; cls?: string; linhaCls?: (l: T) => string }) {
+/** Clique na linha (ou Enter) abre o detalhe; cliques em botões, links e campos dentro da linha continuam com a ação deles. */
+function cliqueNaLinha(e: { target: EventTarget | null; currentTarget: Element }) {
+  const alvo = e.target as HTMLElement | null;
+  const interativo = alvo?.closest("a,button,input,select,textarea,label,[role=menu],[role=menuitem],[data-nao-abre]");
+  return !interativo || interativo === e.currentTarget;
+}
+
+export function Tabela<T>({ colunas, linhas, chave, rodape, topo, cls = "", linhaCls, aoAbrir, rotuloAbrir }: { colunas: Coluna<T>[]; linhas: T[]; chave: (l: T) => string; rodape?: ReactNode; topo?: ReactNode; cls?: string; linhaCls?: (l: T) => string; /** Torna a linha inteira clicável (cursor de mão, foco e Enter). */ aoAbrir?: (l: T) => void; rotuloAbrir?: (l: T) => string }) {
   return (
     <div className={`tabela-caixa ${cls}`}>
       {topo}
@@ -240,7 +247,25 @@ export function Tabela<T>({ colunas, linhas, chave, rodape, topo, cls = "", linh
         </thead>
         <tbody>
           {linhas.map((l) => (
-            <tr key={chave(l)} className={linhaCls?.(l)}>
+            <tr
+              key={chave(l)}
+              className={[linhaCls?.(l), aoAbrir ? "linha-abre" : ""].filter(Boolean).join(" ") || undefined}
+              {...(aoAbrir
+                ? {
+                    tabIndex: 0,
+                    "aria-label": rotuloAbrir?.(l),
+                    onClick: (e: CliqueReact<HTMLTableRowElement>) => {
+                      if (cliqueNaLinha(e) && !window.getSelection()?.toString()) aoAbrir(l);
+                    },
+                    onKeyDown: (e: TeclaReact<HTMLTableRowElement>) => {
+                      if (e.key === "Enter" && e.target === e.currentTarget) {
+                        e.preventDefault();
+                        aoAbrir(l);
+                      }
+                    },
+                  }
+                : {})}
+            >
               {colunas.map((c, k) => (
                 <td key={k} className={typeof c.celCls === "function" ? c.celCls(l) : c.celCls || c.cls} data-rotulo={c.rotulo}>
                   {c.celula(l)}

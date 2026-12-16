@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 // Lista de certificados (v2): busca com Enter, filtro por evento (vindo da URL) e por modelo (?modelo=),
 // excluir manda para a lixeira de 7 dias do próprio certificado, com Desfazer.
 
@@ -31,6 +32,7 @@ const emissao = (c: Cert) => {
 };
 
 export default function ListaCertificados({ filtroInicial = "" }: { filtroInicial?: string }) {
+  const router = useRouter();
   const toast = useToast();
   const [isLoading, setLoading] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
@@ -197,6 +199,7 @@ export default function ListaCertificados({ filtroInicial = "" }: { filtroInicia
         />
       ) : (
         <Tabela
+          aoAbrir={(c) => router.push(`/todosCertificados/modificar/${c._id}`)}
           linhas={data}
           chave={(c) => String(c._id)}
           linhaCls={(c) => [c.revokedAt ? "apagada" : "", ocupado === String(c._id) ? "linha-ocupada" : ""].join(" ")}

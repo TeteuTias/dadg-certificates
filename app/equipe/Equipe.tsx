@@ -393,7 +393,7 @@ export default function Equipe({ eu }: { eu: { id: string; email: string } }) {
               </div>
               <ul className="lista so-celular papeis-celular">
                 {(["admin", "operator"] as const).map((p, k) => (
-                  <li key={p} className="lista__item" style={{ alignItems: "flex-start" }}>
+                  <li key={p} className="lista__item" style={{ alignItems: "center" }}>
                     <div className="cresce" style={{ minWidth: 0 }}>
                       <span className="lista__titulo">{NOME_PAPEL[p]}</span>
                       <div className="lista__meta">{DESC_PAPEL[p]}</div>
