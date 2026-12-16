@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/session";
 import { staffRole } from "@/lib/security/isAdmin";
+import Link from "next/link";
 import { Icone } from "@/components/v2/ui";
 
 export const metadata: Metadata = { title: "Entrar" };
@@ -89,13 +90,13 @@ export default async function EntrarPage({ searchParams }: Props) {
           <hr />
           <ul className="entrar__links">
             <li>
-              <a href="/ajuda">
+              <Link href="/ajuda">
                 <Icone nome="ajuda" tam={16} />
                 <span>
                   <strong>Central de Ajuda</strong>Como entrar, papéis e problemas comuns
                 </span>
                 <Icone nome="seta-direita" tam={16} />
-              </a>
+              </Link>
             </li>
             <li className="entrar__nota">
               <Icone nome="email" tam={16} />

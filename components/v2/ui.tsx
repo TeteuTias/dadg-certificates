@@ -377,6 +377,11 @@ export function MenuMais({ itens, rotulo = "Mais opções", largura = 230 }: { i
 export function Dialogo({ aberto, aoFechar, icone, perigo, titulo, texto, children, rodape, largo, xl }: { aberto: boolean; aoFechar: () => void; icone?: NomeIcone; perigo?: boolean; titulo: ReactNode; texto?: ReactNode; children?: ReactNode; rodape?: ReactNode; largo?: boolean; xl?: boolean }) {
   const id = useId();
   const ref = useRef<HTMLDivElement>(null);
+  // aoFechar num ref: a tela pode passar uma função nova a cada render sem roubar o foco do campo digitado.
+  const fechar = useRef(aoFechar);
+  useEffect(() => {
+    fechar.current = aoFechar;
+  });
   useEffect(() => {
     if (!aberto) return;
     const anterior = document.activeElement as HTMLElement | null;
@@ -384,7 +389,7 @@ export function Dialogo({ aberto, aoFechar, icone, perigo, titulo, texto, childr
     const foco = el?.querySelector<HTMLElement>("input,select,textarea,button.botao--primario,button");
     foco?.focus();
     const tecla = (e: KeyboardEvent) => {
-      if (e.key === "Escape") aoFechar();
+      if (e.key === "Escape") fechar.current();
       if (e.key === "Tab" && el) {
         const f = [...el.querySelectorAll<HTMLElement>("a,button:not([disabled]),input,select,textarea")];
         if (!f.length) return;
@@ -402,7 +407,7 @@ export function Dialogo({ aberto, aoFechar, icone, perigo, titulo, texto, childr
       document.removeEventListener("keydown", tecla);
       anterior?.focus?.();
     };
-  }, [aberto, aoFechar]);
+  }, [aberto]);
   if (!aberto) return null;
   return (
     <div className="sobreposicao" onMouseDown={(e) => e.target === e.currentTarget && aoFechar()}>
