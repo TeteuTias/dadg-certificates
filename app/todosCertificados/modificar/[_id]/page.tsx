@@ -1,808 +1,426 @@
 "use client";
 
-import LoadingModal from "@/components/LoadingModal";
-import LoadingPage from "@/components/LoadingPage";
-import ModalAction, { IModalProps } from "@/components/ModalAction";
-import {
-    CertificateActionBody,
-    CertificateColorKey,
-    CertificateWithLifecycle,
-    formatDateBR,
-    postCertificateAction,
-    revokeConfirmText,
-} from "@/components/certificates/CertificateLifecycleApi";
-import { ICertificateWithEventPopulate } from "@/lib/models/CertificateModel";
-import { PoppinsFontLib } from "@/public/fonts/lib/Poppins";
-import { libSourceSerif4 } from "@/public/fonts/lib/libSourceSerif4";
-import {
-    ArrowLeft,
-    Clock3,
-    ExternalLink,
-    FileBadge2,
-    FileImage,
-    Palette,
-    Mail,
-    PencilLine,
-    Save,
-    ScanText,
-    Sparkles,
-    Trash2,
-    UserRound,
-} from "lucide-react";
 import Link from "next/link";
-import React, { useEffect, useMemo, useState } from "react";
-import "./page.css";
-
-type ViewMode = "overview" | "settings";
-type ModalState = IModalProps & { isOpen: boolean };
+import React, { use, useCallback, useEffect, useState } from "react";
+import { libSourceSerif4 } from "@/public/fonts/lib/libSourceSerif4";
+import { AreaTexto, Aviso, Botao, Campo, Cartao, Confirmar, Entrada, Etiqueta, Icone, MenuMais, Secao, TopoPagina } from "@/components/v2/ui";
+import { ErroCarregar, Esqueleto, NaoEncontrado } from "@/components/v2/estados";
+import { useToast } from "@/components/v2/toasts";
+import { CertificateActionBody, CertificateColorKey, CertificateWithLifecycle, formatDateBR, postCertificateAction, revokeConfirmText } from "@/components/certificates/CertificateLifecycleApi";
+import type { ICertificateWithEventPopulate } from "@/lib/models/CertificateModel";
 
 type CertificateFormState = {
-    ownerName: string;
-    ownerCpf: string;
-    eventName: string;
-    ownerEmail: string;
-    certificateHours: string;
-    certificatePath: string;
-    frontTopperText: string;
-    frontBottomText: string;
+  ownerName: string;
+  ownerCpf: string;
+  eventName: string;
+  ownerEmail: string;
+  certificateHours: string;
+  certificatePath: string;
+  frontTopperText: string;
+  frontBottomText: string;
 };
-
 type FieldName = keyof CertificateFormState;
-type DirtyFields = Record<FieldName, boolean>;
 
-const createEmptyFormState = (): CertificateFormState => ({
-    ownerName: "",
-    ownerCpf: "",
-    eventName: "",
-    ownerEmail: "",
-    certificateHours: "",
-    certificatePath: "",
-    frontTopperText: "",
-    frontBottomText: "",
-});
-
-const createDirtyFields = (): DirtyFields => ({
-    ownerName: false,
-    ownerCpf: false,
-    eventName: false,
-    ownerEmail: false,
-    certificateHours: false,
-    certificatePath: false,
-    frontTopperText: false,
-    frontBottomText: false,
-});
+const SITE = "https://www.dadg.com.br/certificados/meuCertificado/";
 
 const COLOR_FIELDS: Array<{ key: CertificateColorKey; label: string }> = [
-    { key: "styleFrontTopperText", label: "Texto superior" },
-    { key: "styleNameText", label: "Nome" },
-    { key: "styleFrontBottomText", label: "Texto inferior" },
+  { key: "styleFrontTopperText", label: "Texto de cima" },
+  { key: "styleNameText", label: "Nome" },
+  { key: "styleFrontBottomText", label: "Texto de baixo" },
 ];
 
-const dangerButtonStyle: React.CSSProperties = {
-    background: "rgba(239, 68, 68, 0.18)",
-    borderColor: "rgba(248, 113, 113, 0.5)",
-    color: "#fecaca",
+const ROTULOS: Record<FieldName, string> = {
+  ownerName: "Nome",
+  ownerCpf: "CPF",
+  ownerEmail: "E-mail",
+  eventName: "Nome do evento impresso",
+  certificateHours: "Carga horária",
+  certificatePath: "Arquivo do certificado",
+  frontTopperText: "Texto de cima",
+  frontBottomText: "Texto de baixo",
 };
 
 // <input type="color"> só aceita #rrggbb; cores do evento em outro formato caem no preto.
 const toHexColor = (value?: unknown) => {
-    const raw = typeof value === "string" ? value.trim() : "";
-    const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(raw);
-    if (short) {
-        return `#${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}`.toUpperCase();
-    }
-    return /^#[0-9a-f]{6}$/i.test(raw) ? raw.toUpperCase() : "#000000";
+  const raw = typeof value === "string" ? value.trim() : "";
+  const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(raw);
+  if (short) return `#${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}`.toUpperCase();
+  return /^#[0-9a-f]{6}$/i.test(raw) ? raw.toUpperCase() : "#000000";
 };
 
-const buildFormState = (certificate: ICertificateWithEventPopulate): CertificateFormState => ({
-    ownerName: certificate.ownerName || "",
-    ownerCpf: certificate.ownerCpf || "",
-    eventName: certificate.eventName || "",
-    ownerEmail: certificate.ownerEmail || "",
-    certificateHours: certificate.certificateHours || "",
-    certificatePath: certificate.certificatePath || "",
-    frontTopperText: certificate.frontTopperText || "",
-    frontBottomText: certificate.frontBottomText || "",
+const buildFormState = (c: ICertificateWithEventPopulate): CertificateFormState => ({
+  ownerName: c.ownerName || "",
+  ownerCpf: c.ownerCpf || "",
+  eventName: c.eventName || "",
+  ownerEmail: c.ownerEmail || "",
+  certificateHours: c.certificateHours || "",
+  certificatePath: c.certificatePath || "",
+  frontTopperText: c.frontTopperText || "",
+  frontBottomText: c.frontBottomText || "",
 });
 
+type Cert = CertificateWithLifecycle & { isReady?: boolean };
+
 export default function Page({ params }: { params: Promise<{ _id: string }> }) {
-    const [certificateId, setCertificateId] = useState("");
-    const [certificateData, setCertificateData] = useState<CertificateWithLifecycle | null>(null);
-    const [reloadKey, setReloadKey] = useState(0);
-    // chave ausente = sem alteração; null = voltar à cor do evento
-    const [colorDraft, setColorDraft] = useState<Partial<Record<CertificateColorKey, string | null>>>({});
-    const [loading, setLoading] = useState(true);
-    const [saving, setSaving] = useState(false);
-    const [viewMode, setViewMode] = useState<ViewMode>("overview");
-    const [formData, setFormData] = useState<CertificateFormState>(createEmptyFormState);
-    const [originalFormData, setOriginalFormData] = useState<CertificateFormState>(createEmptyFormState);
-    const [dirtyFields, setDirtyFields] = useState<DirtyFields>(createDirtyFields);
-    const [modalState, setModalState] = useState<ModalState>({
-        title: "Aviso",
-        emoji: "",
-        text: "",
-        isOpen: false,
-        buttons: [
-            {
-                label: "Fechar",
-                action: () => setModalState((prev) => ({ ...prev, isOpen: false })),
-            },
-        ],
-    });
+  const certificateId = use(params)._id;
+  const toast = useToast();
+  const [certificateData, setCertificateData] = useState<Cert | null>(null);
+  // chave ausente = sem alteração; null = voltar à cor do evento
+  const [colorDraft, setColorDraft] = useState<Partial<Record<CertificateColorKey, string | null>>>({});
+  const [loading, setLoading] = useState(true);
+  const [erro, setErro] = useState<{ status: number } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [falhaSalvar, setFalhaSalvar] = useState<string | null>(null);
+  const [formData, setFormData] = useState<CertificateFormState | null>(null);
+  const [originalFormData, setOriginalFormData] = useState<CertificateFormState | null>(null);
+  const [confirmarExcluir, setConfirmarExcluir] = useState(false);
 
-    useEffect(() => {
-        const loadCertificate = async () => {
-            const slug = (await params)._id;
-            setCertificateId(slug);
-
-            const response = await fetch(`/api/get/CertificateWithPopulateByEvent/${slug}`);
-            if (!response.ok) {
-                setLoading(false);
-                setModalState((prev) => ({
-                    ...prev,
-                    title: "Erro ao carregar",
-                    text: "Nao foi possivel carregar este certificado.",
-                    isOpen: true,
-                }));
-                return;
-            }
-
-            const dataJson: { data: CertificateWithLifecycle } = await response.json();
-            const nextFormState = buildFormState(dataJson.data);
-
-            setCertificateData(dataJson.data);
-            setFormData(nextFormState);
-            setOriginalFormData(nextFormState);
-            setDirtyFields(createDirtyFields());
-            setColorDraft({});
-            setLoading(false);
-        };
-
-        loadCertificate();
-    }, [params, reloadKey]);
-
-    const summaryCards = useMemo(() => {
-        if (!certificateData) {
-            return [];
-        }
-
-        return [
-            {
-                icon: <UserRound size={18} />,
-                label: "Titular",
-                value: certificateData.ownerName || "Nao informado",
-            },
-            {
-                icon: <Mail size={18} />,
-                label: "Email",
-                value: certificateData.ownerEmail || "Nao informado",
-            },
-            {
-                icon: <Clock3 size={18} />,
-                label: "Carga horaria",
-                value: certificateData.certificateHours || "Nao informada",
-            },
-            {
-                icon: <FileBadge2 size={18} />,
-                label: "Status",
-                value: certificateData.revokedAt ? "Excluído" : certificateData.isReady ? "Liberado" : "Rascunho",
-            },
-        ];
-    }, [certificateData]);
-
-    const updateModal = (nextState: Partial<ModalState>) => {
-        setModalState((prev) => ({ ...prev, ...nextState }));
-    };
-
-    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        const { name, value } = e.target;
-        const fieldName = name as FieldName;
-
-        setFormData((prev) => ({ ...prev, [fieldName]: value }));
-        setDirtyFields((prev) => ({
-            ...prev,
-            [fieldName]: value !== originalFormData[fieldName],
-        }));
-    };
-
-    const saveField = async (fieldName: FieldName) => {
-        if (!certificateId) {
-            return;
-        }
-
-        setSaving(true);
-
-        try {
-            const formDataToSend = new FormData();
-            formDataToSend.append("_id", certificateId);
-            formDataToSend.append(fieldName, formData[fieldName]);
-
-            const response = await fetch("/api/put/updateCertificate/", {
-                method: "PUT",
-                body: formDataToSend,
-            });
-
-            const result = await response.json();
-
-            if (!response.ok || !result.success) {
-                throw new Error(result.message || `Nao foi possivel salvar ${fieldName}.`);
-            }
-
-            setOriginalFormData((prev) => ({ ...prev, [fieldName]: formData[fieldName] }));
-            setDirtyFields((prev) => ({ ...prev, [fieldName]: false }));
-            setCertificateData((prev) =>
-                prev
-                    ? ({
-                          ...prev,
-                          [fieldName]: formData[fieldName],
-                      } as ICertificateWithEventPopulate)
-                    : prev,
-            );
-
-            updateModal({
-                title: "Campo salvo com sucesso",
-                text: "A alteracao foi registrada sem perder o restante do certificado.",
-                isOpen: true,
-                buttons: [
-                    {
-                        label: "Fechar",
-                        action: () => updateModal({ isOpen: false }),
-                    },
-                ],
-            });
-        } catch (error) {
-            updateModal({
-                title: "Erro ao salvar",
-                text: error instanceof Error ? error.message : "Ocorreu um erro inesperado.",
-                isOpen: true,
-                buttons: [
-                    {
-                        label: "Fechar",
-                        action: () => updateModal({ isOpen: false }),
-                    },
-                ],
-            });
-        } finally {
-            setSaving(false);
-        }
-    };
-
-    const closeModal = () => updateModal({ isOpen: false });
-
-    const runCertificateAction = async (body: CertificateActionBody, successTitle: string, successText: string) => {
-        const eventIdForAction = certificateData?.eventId?._id ? String(certificateData.eventId._id) : "";
-        updateModal({ isOpen: false });
-        setSaving(true);
-
-        try {
-            if (!eventIdForAction) {
-                throw new Error("Este certificado não está vinculado a um evento.");
-            }
-            await postCertificateAction(eventIdForAction, body);
-            setColorDraft({});
-            setReloadKey((prev) => prev + 1);
-            updateModal({
-                title: successTitle,
-                text: successText,
-                isOpen: true,
-                buttons: [{ label: "Fechar", action: closeModal }],
-            });
-        } catch (error) {
-            updateModal({
-                title: "Erro na ação",
-                text: error instanceof Error ? error.message : "Ocorreu um erro inesperado.",
-                isOpen: true,
-                buttons: [{ label: "Fechar", action: closeModal }],
-            });
-        } finally {
-            setSaving(false);
-        }
-    };
-
-    const confirmRevoke = () =>
-        updateModal({
-            title: "Excluir certificado?",
-            text: revokeConfirmText(certificateData?.ownerName || ""),
-            isOpen: true,
-            buttons: [
-                {
-                    label: "Excluir",
-                    styleButton: dangerButtonStyle,
-                    action: () =>
-                        runCertificateAction(
-                            { action: "revoke", certificateIds: [certificateId] },
-                            "Certificado excluído com sucesso",
-                            "Ele saiu do site, do PDF e do perfil do aluno. Dá para restaurar por 7 dias.",
-                        ),
-                },
-                { label: "Cancelar", action: closeModal },
-            ],
-        });
-
-    const restoreCertificate = () =>
-        runCertificateAction(
-            { action: "restore", certificateIds: [certificateId] },
-            "Certificado restaurado com sucesso",
-            "O certificado voltou ao estado anterior à exclusão.",
-        );
-
-    const getColorState = (key: CertificateColorKey) => {
-        const eventColor = toHexColor(certificateData?.eventId?.[key]?.color);
-        const savedOverride = certificateData?.styleOverrides?.[key]?.color;
-        const draft = colorDraft[key];
-        const own = draft !== undefined ? draft !== null : Boolean(savedOverride);
-        const value = draft !== undefined ? (draft ?? eventColor) : savedOverride ? toHexColor(savedOverride) : eventColor;
-        return { own, value, dirty: draft !== undefined };
-    };
-
-    const saveColors = () =>
-        runCertificateAction(
-            { action: "colors", certificateIds: [certificateId], colors: colorDraft },
-            "Cores salvas com sucesso",
-            "As cores do texto deste certificado foram atualizadas.",
-        );
-
-    if (loading) {
-        return <LoadingPage message="Carregando certificado..." />;
+  const carregar = useCallback(async () => {
+    setLoading(true);
+    setErro(null);
+    try {
+      const response = await fetch(`/api/get/CertificateWithPopulateByEvent/${certificateId}`, { cache: "no-store" });
+      if (!response.ok) {
+        setErro({ status: response.status });
+        return;
+      }
+      const dataJson: { data: Cert } = await response.json();
+      if (!dataJson.data) {
+        setErro({ status: 404 });
+        return;
+      }
+      const next = buildFormState(dataJson.data);
+      setCertificateData(dataJson.data);
+      setFormData(next);
+      setOriginalFormData(next);
+      setColorDraft({});
+    } catch {
+      setErro({ status: 0 });
+    } finally {
+      setLoading(false);
     }
+  }, [certificateId]);
 
-    if (!certificateData) {
-        return (
-            <main className="certificate-edit-page" style={PoppinsFontLib.style}>
-                {modalState.isOpen && <ModalAction {...modalState} />}
-                <section className="certificate-edit-empty-state">
-                    <h1>Certificado nao encontrado</h1>
-                    <Link href="/todosCertificados" className="glass-button">
-                        Voltar
-                    </Link>
-                </section>
-            </main>
-        );
+  useEffect(() => {
+    void carregar();
+  }, [carregar]);
+
+  const campos = formData && originalFormData ? (Object.keys(formData) as FieldName[]).filter((k) => formData[k] !== originalFormData[k]) : [];
+  const alteracoes = campos.length + Object.keys(colorDraft).length;
+
+  const mudar = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setFormData((prev) => (prev ? { ...prev, [name as FieldName]: value } : prev));
+  };
+
+  const eventIdDe = (c: Cert | null) => (c?.eventId?._id ? String(c.eventId._id) : "");
+
+  const acao = async (body: CertificateActionBody) => {
+    const ev = eventIdDe(certificateData);
+    if (!ev) throw Object.assign(new Error("Este certificado não está vinculado a um evento."), { codigo: "DADG-CRT-111" });
+    await postCertificateAction(ev, body);
+  };
+
+  const salvar = async () => {
+    if (!formData || !certificateData) return;
+    setSaving(true);
+    setFalhaSalvar(null);
+    try {
+      if (campos.length) {
+        const fd = new FormData();
+        fd.append("_id", certificateId);
+        for (const k of campos) fd.append(k, formData[k]);
+        const response = await fetch("/api/put/updateCertificate/", { method: "PUT", body: fd });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.success) throw new Error(result.message || `Não foi possível salvar ${campos.map((k) => ROTULOS[k]).join(", ")}.`);
+        setOriginalFormData(formData);
+        setCertificateData((prev) => (prev ? ({ ...prev, ...formData } as Cert) : prev));
+      }
+      if (Object.keys(colorDraft).length) {
+        await acao({ action: "colors", certificateIds: [certificateId], colors: colorDraft });
+        toast.ok("Cores salvas", "As cores do texto deste certificado foram atualizadas.");
+        await carregar();
+      } else toast.ok("Alterações salvas", "O certificado foi atualizado no site e no PDF.");
+    } catch (error) {
+      const m = error instanceof Error ? error.message : "Ocorreu um erro inesperado.";
+      setFalhaSalvar(m);
+      toast.erro("Não foi possível salvar o certificado", { texto: m, codigo: (error as { codigo?: string }).codigo || "DADG-CRT-110", acao: { rotulo: "Tentar de novo", aoClicar: () => void salvar() } });
+    } finally {
+      setSaving(false);
     }
+  };
 
-    const eventId = certificateData.eventId?._id ? String(certificateData.eventId._id) : "";
+  const descartar = () => {
+    setFormData(originalFormData);
+    setColorDraft({});
+    setFalhaSalvar(null);
+  };
 
+  const excluir = async () => {
+    setConfirmarExcluir(false);
+    setSaving(true);
+    try {
+      await acao({ action: "revoke", certificateIds: [certificateId] });
+      await carregar();
+      toast.ok("Certificado excluído", "Saiu do site, do PDF e do perfil do aluno. Dá para restaurar por 7 dias.", { rotulo: "Desfazer", aoClicar: () => void restaurar() });
+    } catch (error) {
+      toast.erro("Erro na ação", { texto: error instanceof Error ? error.message : "Ocorreu um erro inesperado.", codigo: (error as { codigo?: string }).codigo || "DADG-CRT-108" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  async function restaurar() {
+    setSaving(true);
+    try {
+      await acao({ action: "restore", certificateIds: [certificateId] });
+      await carregar();
+      toast.ok("Certificado restaurado", "O certificado voltou ao estado anterior à exclusão.");
+    } catch (error) {
+      toast.erro("Erro na ação", { texto: error instanceof Error ? error.message : "Ocorreu um erro inesperado.", codigo: (error as { codigo?: string }).codigo || "DADG-CRT-108" });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const getColorState = (key: CertificateColorKey) => {
+    const eventColor = toHexColor(certificateData?.eventId?.[key]?.color);
+    const savedOverride = certificateData?.styleOverrides?.[key]?.color;
+    const draft = colorDraft[key];
+    const own = draft !== undefined ? draft !== null : Boolean(savedOverride);
+    const value = draft !== undefined ? (draft ?? eventColor) : savedOverride ? toHexColor(savedOverride) : eventColor;
+    return { own, value, dirty: draft !== undefined, eventColor };
+  };
+
+  if (loading && !certificateData)
     return (
-        <main className="certificate-edit-page" style={PoppinsFontLib.style}>
-            {saving && <LoadingModal />}
-            {modalState.isOpen && <ModalAction {...modalState} />}
-
-            <div className="certificate-edit-shell">
-                <header className="certificate-edit-header fade-in">
-                    <div className="certificate-edit-hero">
-                        <span className="certificate-edit-badge">Gestao de certificado</span>
-                        <h1 className="certificate-edit-title">{certificateData.ownerName}</h1>
-                        <p className="certificate-edit-subtitle">
-                            Ajuste os dados do documento sem perder o fluxo atual de salvamento por campo.
-                        </p>
-                    </div>
-
-                    <div className="certificate-edit-top-actions">
-                        <Link
-                            href={eventId ? `/todosCertificados/${eventId}` : "/todosCertificados"}
-                            className="glass-button certificate-edit-top-button"
-                        >
-                            <ArrowLeft size={16} />
-                            <span>Voltar</span>
-                        </Link>
-                        <button
-                            type="button"
-                            className="glass-button certificate-edit-top-button"
-                            onClick={() => setViewMode(viewMode === "overview" ? "settings" : "overview")}
-                        >
-                            <PencilLine size={16} />
-                            <span>{viewMode === "overview" ? "Editar dados" : "Ver resumo"}</span>
-                        </button>
-                    </div>
-                </header>
-
-                {viewMode === "overview" && (
-                    <section className="certificate-edit-overview-grid fade-in">
-                        <article className="glass-container certificate-edit-spotlight">
-                            <div className="certificate-edit-spotlight-head">
-                                <div>
-                                    <span className="certificate-edit-tagline">Resumo do certificado</span>
-                                    <h2>{certificateData.eventName}</h2>
-                                    <p>
-                                        Documento vinculado ao evento{" "}
-                                        <strong>{certificateData.eventId?.eventName || certificateData.eventName}</strong> com
-                                        visual e textos prontos para consulta.
-                                    </p>
-                                </div>
-
-                                <div className="glass-card certificate-edit-id-card">
-                                    <span>ID do certificado</span>
-                                    <strong>{String(certificateData._id)}</strong>
-                                </div>
-                            </div>
-
-                            <div className="certificate-edit-card-grid">
-                                {summaryCards.map((card) => (
-                                    <article key={card.label} className="glass-card certificate-edit-summary-card">
-                                        <div className="certificate-edit-summary-icon">{card.icon}</div>
-                                        <span>{card.label}</span>
-                                        <strong>{card.value}</strong>
-                                    </article>
-                                ))}
-                            </div>
-
-                            <div className="certificate-edit-pill-row">
-                                <span className="certificate-edit-pill">
-                                    <ScanText size={15} />
-                                    <span>{certificateData.ownerCpf || "CPF nao informado"}</span>
-                                </span>
-                                <span className="certificate-edit-pill">
-                                    <FileImage size={15} />
-                                    <span>{certificateData.certificatePath || "Template nao configurado"}</span>
-                                </span>
-                            </div>
-                        </article>
-
-                        <aside className="certificate-edit-action-column">
-                            <ActionCard
-                                icon={<PencilLine size={20} />}
-                                title="Editar certificado"
-                                description="Abra o painel completo para salvar campo por campo."
-                                buttonLabel="Abrir edicao"
-                                onClick={() => setViewMode("settings")}
-                            />
-
-                            {certificateData.revokedAt ? (
-                                <ActionCard
-                                    icon={<Trash2 size={20} />}
-                                    title={`Excluído · será apagado de vez em ${formatDateBR(certificateData.purgeAfter) || "breve"}`}
-                                    description="Fora do site, do PDF e do perfil do aluno. Restaurar volta ao estado anterior."
-                                    buttonLabel="Restaurar"
-                                    onClick={restoreCertificate}
-                                />
-                            ) : (
-                                <ActionCard
-                                    icon={<Trash2 size={20} />}
-                                    title="Excluir certificado"
-                                    description="Tira o certificado do site, do PDF e do perfil do aluno. Dá para restaurar por 7 dias."
-                                    buttonLabel="Excluir"
-                                    onClick={confirmRevoke}
-                                    danger
-                                />
-                            )}
-
-                            <Link
-                                href={`https://www.dadg.com.br/certificados/meuCertificado/${certificateId}`}
-                                target="_blank"
-                                className="glass-card certificate-edit-link-card"
-                            >
-                                <div className="certificate-edit-link-icon">
-                                    <ExternalLink size={18} />
-                                </div>
-                                <div>
-                                    <strong>Ver certificado publicado</strong>
-                                    <p>Abrir a versao publica em uma nova aba para conferencia.</p>
-                                </div>
-                            </Link>
-
-                            {eventId && (
-                                <Link href={`/todosEventos/modificar/${eventId}`} className="glass-card certificate-edit-link-card">
-                                    <div className="certificate-edit-link-icon">
-                                        <Sparkles size={18} />
-                                    </div>
-                                    <div>
-                                        <strong>Ir para o evento</strong>
-                                        <p>Consultar o evento relacionado a este certificado.</p>
-                                    </div>
-                                </Link>
-                            )}
-                        </aside>
-                    </section>
-                )}
-
-                {viewMode === "settings" && (
-                    <section className="certificate-edit-settings-layout fade-in">
-                        <aside className="glass-card certificate-edit-sidebar">
-                            <span className="certificate-edit-sidebar-kicker">Resumo rapido</span>
-                            <h2>{certificateData.ownerName}</h2>
-                            <p>{certificateData.eventName}</p>
-
-                            <div className="certificate-edit-sidebar-list">
-                                {summaryCards.map((card) => (
-                                    <div key={card.label} className="certificate-edit-sidebar-item">
-                                        <div className="certificate-edit-sidebar-icon">{card.icon}</div>
-                                        <div>
-                                            <span>{card.label}</span>
-                                            <strong>{card.value}</strong>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-
-                            <Link
-                                href={`https://www.dadg.com.br/certificados/meuCertificado/${certificateId}`}
-                                target="_blank"
-                                className="glass-button certificate-edit-sidebar-link"
-                            >
-                                <ExternalLink size={16} />
-                                <span>Ver certificado</span>
-                            </Link>
-                        </aside>
-
-                        <div className="glass-container certificate-edit-panel">
-                            <SettingsSection
-                                icon={<UserRound size={18} />}
-                                title="Titular do certificado"
-                                description="Dados principais da pessoa vinculada a este documento."
-                            >
-                                <div className="certificate-edit-grid">
-                                    <EditableField
-                                        label="Nome do proprietario"
-                                        name="ownerName"
-                                        value={formData.ownerName}
-                                        dirty={dirtyFields.ownerName}
-                                        onChange={handleInputChange}
-                                        onSave={() => saveField("ownerName")}
-                                    />
-                                    <EditableField
-                                        label="CPF"
-                                        name="ownerCpf"
-                                        value={formData.ownerCpf}
-                                        dirty={dirtyFields.ownerCpf}
-                                        onChange={handleInputChange}
-                                        onSave={() => saveField("ownerCpf")}
-                                    />
-                                    <EditableField
-                                        label="Email"
-                                        name="ownerEmail"
-                                        value={formData.ownerEmail}
-                                        dirty={dirtyFields.ownerEmail}
-                                        onChange={handleInputChange}
-                                        onSave={() => saveField("ownerEmail")}
-                                        type="email"
-                                    />
-                                </div>
-                            </SettingsSection>
-
-                            <SettingsSection
-                                icon={<Sparkles size={18} />}
-                                title="Contexto do certificado"
-                                description="Informacoes do evento e da carga horaria exibidas no documento."
-                            >
-                                <div className="certificate-edit-grid">
-                                    <EditableField
-                                        label="Nome do evento"
-                                        name="eventName"
-                                        value={formData.eventName}
-                                        dirty={dirtyFields.eventName}
-                                        onChange={handleInputChange}
-                                        onSave={() => saveField("eventName")}
-                                    />
-                                    <EditableField
-                                        label="Horas do certificado"
-                                        name="certificateHours"
-                                        value={formData.certificateHours}
-                                        dirty={dirtyFields.certificateHours}
-                                        onChange={handleInputChange}
-                                        onSave={() => saveField("certificateHours")}
-                                    />
-                                    <EditableField
-                                        label="Caminho do certificado"
-                                        name="certificatePath"
-                                        value={formData.certificatePath}
-                                        dirty={dirtyFields.certificatePath}
-                                        onChange={handleInputChange}
-                                        onSave={() => saveField("certificatePath")}
-                                        hint="ID ou caminho usado para montar o template do certificado."
-                                    />
-                                </div>
-                            </SettingsSection>
-
-                            <SettingsSection
-                                icon={<ScanText size={18} />}
-                                title="Textos do documento"
-                                description="Edite as mensagens exibidas na frente do certificado."
-                            >
-                                <EditableField
-                                    label="Texto superior"
-                                    name="frontTopperText"
-                                    value={formData.frontTopperText}
-                                    dirty={dirtyFields.frontTopperText}
-                                    onChange={handleInputChange}
-                                    onSave={() => saveField("frontTopperText")}
-                                    textarea
-                                />
-                                <EditableField
-                                    label="Texto inferior"
-                                    name="frontBottomText"
-                                    value={formData.frontBottomText}
-                                    dirty={dirtyFields.frontBottomText}
-                                    onChange={handleInputChange}
-                                    onSave={() => saveField("frontBottomText")}
-                                    textarea
-                                />
-                            </SettingsSection>
-
-                            <SettingsSection
-                                icon={<Palette size={18} />}
-                                title="Cores do texto"
-                                description="Cor própria deste certificado ou a cor definida no evento."
-                            >
-                                <div className="certificate-edit-grid">
-                                    {COLOR_FIELDS.map(({ key, label }) => {
-                                        const color = getColorState(key);
-                                        return (
-                                            <div
-                                                key={key}
-                                                className={`glass-card certificate-edit-field ${color.dirty ? "is-dirty" : ""}`}
-                                            >
-                                                <div className="certificate-edit-field-header">
-                                                    <div>
-                                                        <label htmlFor={`color-${key}`}>{label}</label>
-                                                        <p>{color.own ? "cor própria" : "cor do evento"}</p>
-                                                    </div>
-                                                    <input
-                                                        id={`color-${key}`}
-                                                        type="color"
-                                                        value={color.value}
-                                                        onChange={(e) =>
-                                                            setColorDraft((prev) => ({ ...prev, [key]: e.target.value.toUpperCase() }))
-                                                        }
-                                                    />
-                                                </div>
-                                                <button
-                                                    type="button"
-                                                    className="glass-button"
-                                                    disabled={!color.own}
-                                                    onClick={() => setColorDraft((prev) => ({ ...prev, [key]: null }))}
-                                                >
-                                                    Usar cor do evento
-                                                </button>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                                <p
-                                    style={{
-                                        ...libSourceSerif4.style,
-                                        fontFamily: certificateData.eventId?.styleNameText?.fontFamily ?? libSourceSerif4.style.fontFamily,
-                                        fontWeight: certificateData.eventId?.styleNameText?.fontWeight,
-                                        color: getColorState("styleNameText").value,
-                                        background: "#ffffff",
-                                        borderRadius: "0.75rem",
-                                        padding: "0.75rem 1rem",
-                                        fontSize: "1.5rem",
-                                        textAlign: "center",
-                                    }}
-                                >
-                                    {certificateData.ownerName}
-                                </p>
-                                <button
-                                    type="button"
-                                    className="certificate-edit-save-button"
-                                    disabled={Object.keys(colorDraft).length === 0}
-                                    style={{ alignSelf: "flex-start", opacity: Object.keys(colorDraft).length === 0 ? 0.5 : 1 }}
-                                    onClick={saveColors}
-                                >
-                                    <Save size={14} />
-                                    <span>Salvar cores</span>
-                                </button>
-                            </SettingsSection>
-                        </div>
-                    </section>
-                )}
-            </div>
-        </main>
+      <div className="pagina">
+        <TopoPagina titulo="Certificado" trilha={[["Painel", "/"], ["Certificados", "/todosCertificados"], ["Certificado"]]} />
+        <Esqueleto texto="Carregando certificado…" linhas={5} />
+      </div>
     );
-}
 
-function ActionCard({
-    icon,
-    title,
-    description,
-    buttonLabel,
-    onClick,
-    danger = false,
-}: {
-    icon: React.ReactNode;
-    title: string;
-    description: string;
-    buttonLabel: string;
-    onClick: () => void;
-    danger?: boolean;
-}) {
+  if (erro || !certificateData || !formData)
     return (
-        <article className="glass-card certificate-edit-action-card">
-            <div className="certificate-edit-action-icon">{icon}</div>
-            <h3>{title}</h3>
-            <p>{description}</p>
-            <button
-                type="button"
-                className="glass-button certificate-edit-action-button"
-                style={danger ? dangerButtonStyle : undefined}
-                onClick={onClick}
-            >
-                {buttonLabel}
-            </button>
-        </article>
+      <div className="pagina">
+        <TopoPagina titulo="Certificado" trilha={[["Painel", "/"], ["Certificados", "/todosCertificados"], ["Certificado"]]} />
+        {erro?.status === 404 || erro?.status === 400 ? (
+          <NaoEncontrado titulo="Certificado não encontrado" voltar={["Voltar para certificados", "/todosCertificados"]} />
+        ) : (
+          <ErroCarregar titulo="Não foi possível carregar este certificado." texto="O servidor não respondeu. Nada foi alterado." codigo="DADG-CRT-109" aoTentar={carregar} />
+        )}
+      </div>
     );
-}
 
-function SettingsSection({
-    icon,
-    title,
-    description,
-    children,
-}: {
-    icon: React.ReactNode;
-    title: string;
-    description: string;
-    children: React.ReactNode;
-}) {
-    return (
-        <section className="certificate-edit-section">
-            <div className="certificate-edit-section-header">
-                <div className="certificate-edit-section-icon">{icon}</div>
-                <div>
-                    <h3>{title}</h3>
-                    <p>{description}</p>
-                </div>
-            </div>
-            <div className="certificate-edit-section-content">{children}</div>
-        </section>
-    );
-}
+  const eventId = eventIdDe(certificateData);
+  const status = certificateData.revokedAt ? (
+    <Etiqueta tipo="perigo">Excluído</Etiqueta>
+  ) : certificateData.isReady ? (
+    <Etiqueta tipo="ok">Liberado</Etiqueta>
+  ) : (
+    <Etiqueta>Rascunho</Etiqueta>
+  );
+  const alt = (k: FieldName) => (originalFormData && formData[k] !== originalFormData[k] ? "alterado" : undefined);
 
-function EditableField({
-    label,
-    name,
-    value,
-    dirty,
-    onChange,
-    onSave,
-    type = "text",
-    textarea = false,
-    hint,
-}: {
-    label: string;
-    name: string;
-    value: string;
-    dirty: boolean;
-    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
-    onSave: () => void;
-    type?: React.HTMLInputTypeAttribute;
-    textarea?: boolean;
-    hint?: string;
-}) {
-    return (
-        <div className={`glass-card certificate-edit-field ${dirty ? "is-dirty" : ""}`}>
-            <div className="certificate-edit-field-header">
-                <div>
-                    <label htmlFor={name}>{label}</label>
-                    {hint && <p>{hint}</p>}
-                </div>
-                {dirty && (
-                    <button type="button" className="certificate-edit-save-button" onClick={onSave}>
-                        <Save size={14} />
-                        <span>Salvar</span>
-                    </button>
-                )}
-            </div>
+  return (
+    <div className="pagina">
+      <TopoPagina
+        titulo={certificateData.ownerName}
+        aoLado={status}
+        trilha={[["Painel", "/"], ["Certificados", eventId ? `/todosCertificados/${eventId}` : "/todosCertificados"], [certificateData.ownerName]]}
+        acoes={
+          <>
+            <a className="botao" href={`${SITE}${certificateId}`} target="_blank" rel="noopener noreferrer">
+              <Icone nome="externo" />
+              Ver no site
+            </a>
+            <MenuMais
+              largura={260}
+              itens={[
+                ...(eventId ? [{ rotulo: "Ir para o evento", icone: "eventos" as const, href: `/todosEventos/modificar/${eventId}` }] : []),
+                ...(eventId ? [{ rotulo: "Certificados do evento", icone: "certificados" as const, href: `/todosCertificados/${eventId}` }] : []),
+                "-",
+                certificateData.revokedAt ? { rotulo: "Restaurar", icone: "restaurar", aoClicar: () => void restaurar() } : { rotulo: "Restaurar", icone: "restaurar", desabilitado: true, nota: "não está excluído" },
+                { rotulo: "Excluir certificado", icone: "excluir", perigo: true, desabilitado: !!certificateData.revokedAt, aoClicar: () => setConfirmarExcluir(true) },
+              ]}
+            />
+          </>
+        }
+      />
 
-            {textarea ? (
-                <textarea
-                    id={name}
-                    name={name}
-                    value={value}
-                    onChange={onChange}
-                    rows={4}
-                    className="glass-input certificate-edit-input certificate-edit-textarea"
-                />
-            ) : (
-                <input
-                    id={name}
-                    name={name}
-                    value={value}
-                    onChange={onChange}
-                    type={type}
-                    className="glass-input certificate-edit-input"
-                />
-            )}
+      {certificateData.revokedAt ? (
+        <div className="aviso aviso--perigo" style={{ marginBottom: 24 }}>
+          <Icone nome="excluir" />
+          <div className="cresce">
+            <strong>Este certificado está na lixeira e será apagado de vez em {formatDateBR(certificateData.purgeAfter) || "breve"}.</strong>
+            <div className="pequeno">Até lá, ele não aparece no site nem no perfil do aluno. Restaurar volta ao estado anterior.</div>
+          </div>
+          <Botao tipo="primario" icone="restaurar" ocupado={saving} onClick={() => void restaurar()}>
+            Restaurar
+          </Botao>
         </div>
-    );
+      ) : null}
+
+      <div className="colunas" style={{ ["--lado" as string]: "360px" }}>
+        <div>
+          <Secao titulo="Titular" texto="Mudar CPF ou e-mail pode ligar o certificado a outro aluno.">
+            <div className={alt("ownerName")}>
+              <Campo rotulo="Nome">
+                <Entrada name="ownerName" value={formData.ownerName} onChange={mudar} />
+              </Campo>
+            </div>
+            <div className="grade-campos">
+              <div className={alt("ownerCpf")}>
+                <Campo rotulo="CPF">
+                  <Entrada name="ownerCpf" className="num" value={formData.ownerCpf} onChange={mudar} />
+                </Campo>
+              </div>
+              <div className={alt("ownerEmail")}>
+                <Campo rotulo="E-mail">
+                  <Entrada name="ownerEmail" type="email" value={formData.ownerEmail} onChange={mudar} />
+                </Campo>
+              </div>
+            </div>
+          </Secao>
+
+          <Secao titulo="Evento e horas">
+            <div className={alt("eventName")}>
+              <Campo rotulo="Nome do evento impresso" ajuda="Só muda o texto impresso no certificado. O vínculo com o evento continua o mesmo.">
+                <Entrada name="eventName" value={formData.eventName} onChange={mudar} />
+              </Campo>
+            </div>
+            <div className="grade-campos">
+              <div className={alt("certificateHours")}>
+                <Campo rotulo="Carga horária">
+                  <div className="entrada-prefixo">
+                    <Entrada name="certificateHours" value={formData.certificateHours} onChange={mudar} />
+                    <span>horas</span>
+                  </div>
+                </Campo>
+              </div>
+            </div>
+            <div className={alt("certificatePath")}>
+              <Campo rotulo="Arquivo do certificado" ajuda="Caminho ou ID do arquivo enviado, usado para montar o certificado.">
+                <Entrada name="certificatePath" className="mono" value={formData.certificatePath} onChange={mudar} />
+              </Campo>
+            </div>
+          </Secao>
+
+          <Secao titulo="Textos">
+            <div className={alt("frontTopperText")}>
+              <Campo rotulo="Texto de cima">
+                <AreaTexto name="frontTopperText" rows={2} value={formData.frontTopperText} onChange={mudar} />
+              </Campo>
+            </div>
+            <div className={alt("frontBottomText")}>
+              <Campo rotulo="Texto de baixo">
+                <AreaTexto name="frontBottomText" rows={3} value={formData.frontBottomText} onChange={mudar} />
+              </Campo>
+            </div>
+          </Secao>
+
+          <Secao titulo="Cores do texto" texto="Por padrão o certificado usa as cores do evento.">
+            <div className="grade-campos grade-campos--3">
+              {COLOR_FIELDS.map(({ key, label }) => {
+                const c = getColorState(key);
+                return (
+                  <div key={key} className={c.dirty ? "alterado" : undefined}>
+                    <Campo rotulo={label} ajuda={c.own ? `Cor própria. A do evento é ${c.eventColor}.` : "Cor do evento"}>
+                      <div className="pilha pilha--2">
+                        <span className="cor-amostra" style={{ alignSelf: "flex-start" }}>
+                          <input
+                            type="color"
+                            aria-label={`Cor: ${label}`}
+                            value={c.value}
+                            onChange={(e) => setColorDraft((prev) => ({ ...prev, [key]: e.target.value.toUpperCase() }))}
+                            style={{ width: 22, height: 22, padding: 0, border: 0, background: "none" }}
+                          />
+                          {c.value}
+                        </span>
+                        {c.own ? (
+                          <Botao pequeno icone="restaurar" onClick={() => setColorDraft((prev) => ({ ...prev, [key]: null }))}>
+                            Voltar à cor do evento
+                          </Botao>
+                        ) : null}
+                      </div>
+                    </Campo>
+                  </div>
+                );
+              })}
+            </div>
+          </Secao>
+
+          {alteracoes > 0 || falhaSalvar ? (
+            <div className="barra-salvar">
+              {falhaSalvar ? <span className="barra-erro">{falhaSalvar}</span> : <span>{alteracoes === 1 ? "1 alteração não salva" : `${alteracoes} alterações não salvas`}</span>}
+              <Botao tipo="fantasma" disabled={saving} onClick={descartar}>
+                Descartar
+              </Botao>
+              <Botao tipo="primario" ocupado={saving} disabled={!alteracoes} onClick={salvar}>
+                {saving ? "Salvando o certificado…" : "Salvar alterações"}
+              </Botao>
+            </div>
+          ) : null}
+        </div>
+
+        <div className="pilha fixo-topo">
+          <div
+            className="cartao"
+            style={{
+              ...libSourceSerif4.style,
+              fontFamily: certificateData.eventId?.styleNameText?.fontFamily ?? libSourceSerif4.style.fontFamily,
+              fontWeight: certificateData.eventId?.styleNameText?.fontWeight,
+              color: getColorState("styleNameText").value,
+              background: "#ffffff",
+              padding: "18px 16px",
+              fontSize: "1.4rem",
+              textAlign: "center",
+            }}
+          >
+            {formData.ownerName.toUpperCase()}
+          </div>
+          <Cartao titulo="Resumo">
+            <dl className="detalhes" style={{ gridTemplateColumns: "110px 1fr" }}>
+              <dt>Evento</dt>
+              <dd>{certificateData.eventId?.eventName || certificateData.eventName}</dd>
+              <dt>Código</dt>
+              <dd className="mono" style={{ wordBreak: "break-all" }}>
+                {certificateId}
+              </dd>
+              <dt>CPF</dt>
+              <dd className="num">{certificateData.ownerCpf || "CPF não informado"}</dd>
+              <dt>E-mail</dt>
+              <dd style={{ wordBreak: "break-all" }}>{certificateData.ownerEmail || "Não informado"}</dd>
+              <dt>Carga horária</dt>
+              <dd>{certificateData.certificateHours || "Não informada"}</dd>
+              <dt>Arquivo</dt>
+              <dd className="mono" style={{ wordBreak: "break-all" }}>
+                {certificateData.certificatePath || "Modelo do evento"}
+              </dd>
+            </dl>
+            {eventId ? (
+              <p className="pequeno" style={{ marginTop: 12 }}>
+                <Link href={`/todosEventos/modificar/${eventId}`} style={{ color: "var(--acento-texto)" }}>
+                  Ir para o evento
+                </Link>
+              </p>
+            ) : (
+              <Aviso tipo="atencao">Este certificado não está vinculado a um evento.</Aviso>
+            )}
+          </Cartao>
+        </div>
+      </div>
+
+      <Confirmar
+        aberto={confirmarExcluir}
+        aoFechar={() => setConfirmarExcluir(false)}
+        perigo
+        titulo={`Excluir o certificado de ${certificateData.ownerName}?`}
+        texto={`${revokeConfirmText(certificateData.ownerName)} Vai para a lixeira por 7 dias.`}
+        botao="Excluir certificado"
+        ocupado={saving}
+        aoConfirmar={excluir}
+      />
+    </div>
+  );
 }
