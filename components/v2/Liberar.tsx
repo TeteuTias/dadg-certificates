@@ -82,7 +82,7 @@ export default function LiberarCertificados({
       setProg(await api<Progresso>(`/api/v2/liberacao/${eventoId}`));
     } catch (e) {
       const x = erroDe(e);
-      setErro({ mensagem: x.mensagem, codigo: x.codigo });
+      setErro({ mensagem: x.mensagem, codigo: x.codigo ?? undefined });
     }
   }, [eventoId]);
 
@@ -114,7 +114,7 @@ export default function LiberarCertificados({
       setProg(r.progresso);
     } catch (e) {
       const x = erroDe(e);
-      setErro({ mensagem: x.mensagem, codigo: x.codigo });
+      setErro({ mensagem: x.mensagem, codigo: x.codigo ?? undefined });
     } finally {
       setEnviando(false);
     }

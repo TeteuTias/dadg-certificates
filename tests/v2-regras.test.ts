@@ -254,7 +254,6 @@ test("e-mail do certificado: logo embutida, nome, evento, código e sem script",
 
 // ---------- migrações (sempre contra o Mongo em memória) ----------
 test("migração 02: simula sem gravar, aplica uma vez e é idempotente; recusa arquivo que não existe", async () => {
-  // @ts-expect-error módulo .mjs sem tipos
   const m02 = await import("../scripts/migracoes-v2/02-fundos-sumidos.mjs");
   const db = mongoose.connection.db!;
   const { ObjectId } = mongoose.mongo;
@@ -288,9 +287,7 @@ test("migração 02: simula sem gravar, aplica uma vez e é idempotente; recusa 
 });
 
 test("migrações 01 e 03: índices e biblioteca de modelos sem duplicar", async () => {
-  // @ts-expect-error módulo .mjs sem tipos
   const m01 = await import("../scripts/migracoes-v2/01-indices.mjs");
-  // @ts-expect-error módulo .mjs sem tipos
   const m03 = await import("../scripts/migracoes-v2/03-biblioteca-modelos.mjs");
   const db = mongoose.connection.db!;
   await db.collection("painel.modelos").deleteMany({});
