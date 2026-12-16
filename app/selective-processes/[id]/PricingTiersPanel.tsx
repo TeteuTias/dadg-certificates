@@ -1,49 +1,73 @@
 "use client";
+// Aba Preços da CLAM: tabela de valor total por quantidade de ligas (mesma rota v1 .../pricing-tiers, GET e PUT).
+// O checkout do candidato calcula o valor a partir daqui; sem nenhuma faixa as inscrições ficam bloqueadas (PRICING_NOT_CONFIGURED).
 
-import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, Loader2, Plus, Save, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Aviso, BotaoLink, Botao, Campo, Cartao, Entrada, Selecao, Tabela } from "@/components/v2/ui";
+import { ErroCarregar, Esqueleto } from "@/components/v2/estados";
+import { useToast } from "@/components/v2/toasts";
+import { erroDe } from "@/lib/v2/api";
+import { ErroCampo, ErroFaixa, clamApi, moeda } from "../clam-comum";
 
 type TierRow = { examsCount: string; unitTotalPrice: string };
+type Faixa = { examsCount: number; unitTotalPrice: number };
 
-type Feedback = { type: "success" | "error"; text: string } | null;
+const rota = (id: string) => `/api/admin/selective-processes/selection-processes/${id}/pricing-tiers`;
+const numero = (v: string) => Number(String(v).replace(",", "."));
+const ligas = (n: number) => `${n} ${n === 1 ? "liga" : "ligas"}`;
 
-function formatCurrency(value: number) {
-  return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+/** Resumo só de leitura para a Visão geral. */
+export function ResumoPrecos({ selectionProcessId }: { selectionProcessId: string }) {
+  const [faixas, setFaixas] = useState<Faixa[] | null>(null);
+  const [falhou, setFalhou] = useState(false);
+  useEffect(() => {
+    clamApi<{ data?: Faixa[] }>(rota(selectionProcessId), {}, ["Falha ao carregar as faixas de preço.", "DADG-CLM-109"])
+      .then((d) => setFaixas((Array.isArray(d.data) ? d.data : []).slice().sort((a, b) => a.examsCount - b.examsCount)))
+      .catch(() => setFalhou(true));
+  }, [selectionProcessId]);
+  return (
+    <Cartao titulo="Preços" corpo="" acoes={<BotaoLink pequeno tipo="fantasma" href={`/selective-processes/${selectionProcessId}?aba=precos`}>Editar</BotaoLink>}>
+      {falhou ? (
+        <p className="pequeno fraco" style={{ padding: 16 }}>Não foi possível carregar as faixas.</p>
+      ) : !faixas ? (
+        <p className="pequeno fraco" style={{ padding: 16 }}>Carregando faixas…</p>
+      ) : !faixas.length ? (
+        <p className="pequeno" style={{ padding: 16, color: "var(--perigo)" }}>Nenhuma faixa cadastrada: as inscrições ficam bloqueadas.</p>
+      ) : (
+        <Tabela<Faixa>
+          colunas={[
+            { titulo: "Ligas escolhidas", celCls: "cel-titulo", celula: (f) => ligas(f.examsCount) },
+            { titulo: "Valor total", cls: "direita", celCls: "direita cel-canto num", celula: (f) => moeda(f.unitTotalPrice) },
+          ]}
+          linhas={faixas}
+          chave={(f) => String(f.examsCount)}
+        />
+      )}
+    </Cartao>
+  );
 }
 
-/**
- * Tabela de preços por quantidade de ligas.
- *
- * O checkout do candidato calcula o valor a partir daqui — sem nenhuma faixa
- * cadastrada as inscrições ficam bloqueadas com PRICING_NOT_CONFIGURED.
- */
 export default function PricingTiersPanel({ selectionProcessId }: { selectionProcessId: string }) {
+  const toast = useToast();
   const [rows, setRows] = useState<TierRow[]>([]);
+  const [salvas, setSalvas] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [erroCarregar, setErroCarregar] = useState<{ msg: string; codigo: string | null } | null>(null);
   const [saving, setSaving] = useState(false);
-  const [feedback, setFeedback] = useState<Feedback>(null);
+  const [erroGeral, setErroGeral] = useState<{ msg: string; codigo: string } | null>(null);
+  const [errosLinha, setErrosLinha] = useState<Record<number, string>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
-    setFeedback(null);
-
+    setErroCarregar(null);
     try {
-      const res = await fetch(
-        `/api/admin/selective-processes/selection-processes/${selectionProcessId}/pricing-tiers`,
-        { cache: "no-store" },
-      );
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.error || "Falha ao carregar as faixas de preço.");
-
-      const tiers = Array.isArray(data?.data) ? data.data : [];
-      setRows(
-        tiers.map((tier: { examsCount: number; unitTotalPrice: number }) => ({
-          examsCount: String(tier.examsCount),
-          unitTotalPrice: String(tier.unitTotalPrice),
-        })),
-      );
+      const d = await clamApi<{ data?: Faixa[] }>(rota(selectionProcessId), {}, ["Falha ao carregar as faixas de preço.", "DADG-CLM-109"]);
+      const tiers = Array.isArray(d.data) ? d.data : [];
+      setRows(tiers.map((t) => ({ examsCount: String(t.examsCount), unitTotalPrice: String(t.unitTotalPrice) })));
+      setSalvas(tiers.length);
     } catch (e) {
-      setFeedback({ type: "error", text: e instanceof Error ? e.message : "Falha ao carregar." });
+      const ea = erroDe(e);
+      setErroCarregar({ msg: ea.mensagem, codigo: ea.codigo });
     } finally {
       setLoading(false);
     }
@@ -55,167 +79,144 @@ export default function PricingTiersPanel({ selectionProcessId }: { selectionPro
 
   const updateRow = (index: number, patch: Partial<TierRow>) => {
     setRows((previous) => previous.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+    setErrosLinha((e) => {
+      const n = { ...e };
+      delete n[index];
+      return n;
+    });
   };
 
-  const save = async () => {
-    setSaving(true);
-    setFeedback(null);
+  const resumo = useMemo(
+    () =>
+      rows
+        .map((r) => ({ examsCount: Number(r.examsCount), unitTotalPrice: numero(r.unitTotalPrice) }))
+        .filter((t) => Number.isInteger(t.examsCount) && t.examsCount >= 1 && t.examsCount <= 4 && Number.isFinite(t.unitTotalPrice) && t.unitTotalPrice > 0)
+        .sort((a, b) => a.examsCount - b.examsCount),
+    [rows],
+  );
 
-    const parsed = rows.map((row) => ({
-      examsCount: Number(row.examsCount),
-      unitTotalPrice: Number(String(row.unitTotalPrice).replace(",", ".")),
-    }));
+  const save = async () => {
+    setErroGeral(null);
+    setErrosLinha({});
+    const parsed = rows.map((row) => ({ examsCount: Number(row.examsCount), unitTotalPrice: numero(row.unitTotalPrice) }));
 
     if (parsed.length === 0) {
-      setFeedback({ type: "error", text: "Cadastre ao menos a faixa de 1 liga." });
-      setSaving(false);
+      setErroGeral({ msg: "Cadastre ao menos a faixa de 1 liga.", codigo: "DADG-CLM-013" });
       return;
     }
-    if (
-      parsed.some(
-        (tier) =>
-          !Number.isInteger(tier.examsCount) ||
-          tier.examsCount < 1 || tier.examsCount > 4 ||
-          !Number.isFinite(tier.unitTotalPrice) ||
-          tier.unitTotalPrice <= 0,
-      )
-    ) {
-      setFeedback({ type: "error", text: "A quantidade deve ser um inteiro de 1 a 4 e o valor deve ser maior que zero." });
-      setSaving(false);
+    const invalidas: Record<number, string> = {};
+    parsed.forEach((t, i) => {
+      if (!Number.isInteger(t.examsCount) || t.examsCount < 1 || t.examsCount > 4 || !Number.isFinite(t.unitTotalPrice) || t.unitTotalPrice <= 0) invalidas[i] = "Use quantidade de 1 a 4 ligas e valor maior que zero.";
+    });
+    if (Object.keys(invalidas).length) {
+      setErrosLinha(invalidas);
+      setErroGeral({ msg: "A quantidade deve ser um inteiro de 1 a 4 e o valor deve ser maior que zero.", codigo: "DADG-CLM-012" });
       return;
     }
-    if (new Set(parsed.map((tier) => tier.examsCount)).size !== parsed.length) {
-      setFeedback({ type: "error", text: "Há duas faixas com a mesma quantidade de ligas." });
-      setSaving(false);
+    if (new Set(parsed.map((t) => t.examsCount)).size !== parsed.length) {
+      const vistos = new Set<number>();
+      const rep: Record<number, string> = {};
+      parsed.forEach((t, i) => {
+        if (vistos.has(t.examsCount)) rep[i] = "Quantidade repetida.";
+        vistos.add(t.examsCount);
+      });
+      setErrosLinha(rep);
+      setErroGeral({ msg: "Há duas faixas com a mesma quantidade de ligas.", codigo: "DADG-CLM-012" });
       return;
     }
 
+    setSaving(true);
     try {
-      const res = await fetch(
-        `/api/admin/selective-processes/selection-processes/${selectionProcessId}/pricing-tiers`,
-        {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ pricingTiers: parsed }),
-        },
-      );
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.error || "Falha ao salvar as faixas de preço.");
-
+      await clamApi(rota(selectionProcessId), { method: "PUT", json: { pricingTiers: parsed } }, ["Falha ao salvar as faixas de preço.", "DADG-CLM-110"]);
       await load();
-      setFeedback({ type: "success", text: "Tabela de preços salva." });
+      toast.ok("Tabela de preços salva.", "Vale para as próximas inscrições. As já pagas não mudam.");
     } catch (e) {
-      setFeedback({ type: "error", text: e instanceof Error ? e.message : "Falha ao salvar." });
+      toast.falhou("Não foi possível salvar a tabela de preços", e, { rotulo: "Tentar de novo", aoClicar: () => void save() });
     } finally {
       setSaving(false);
     }
   };
 
+  if (erroCarregar) return <ErroCarregar titulo="Não foi possível carregar as faixas" texto={`${erroCarregar.msg} Os preços não mudaram.`} codigo={erroCarregar.codigo || "DADG-CLM-109"} aoTentar={() => void load()} />;
+  if (loading && !rows.length) return <Esqueleto texto="Carregando faixas…" linhas={3} />;
+
   return (
-    <section className="clam-panel">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="clam-kicker">Valores</p>
-          <h2 className="mt-2 text-xl font-bold text-white">Faixas de preço</h2>
-          <div className="clam-muted mt-1 text-sm">
-            Valor total da inscrição conforme a quantidade de ligas escolhidas. Sem faixa exata, o sistema
-            multiplica o valor de 1 liga.
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setRows((previous) => [...previous, { examsCount: "", unitTotalPrice: "" }])}
-          className="clam-button"
-        >
-          <Plus size={16} /> Nova faixa
-        </button>
-      </div>
-
-      {!loading && rows.length === 0 && (
-        <div className="clam-feedback clam-feedback-warning mt-4 flex items-start gap-2">
-          <AlertTriangle size={16} className="mt-0.5 flex-none" />
-          Nenhuma faixa cadastrada: as inscrições deste processo seletivo estão bloqueadas até salvar ao menos
-          a faixa de 1 liga.
-        </div>
-      )}
-
-      {feedback && (
-        <div
-          className={
-            "clam-feedback mt-4 " +
-            (feedback.type === "success" ? "clam-feedback-success" : "clam-feedback-error")
+    <div className="pilha pilha--6">
+      {salvas === 0 ? (
+        <ErroFaixa titulo="Nenhuma faixa cadastrada: as inscrições ficam bloqueadas." texto="Salve pelo menos a faixa de 1 liga para o candidato conseguir pagar." codigo="DADG-CLM-013" />
+      ) : null}
+      {erroGeral ? <ErroFaixa titulo="Não deu para salvar." texto={erroGeral.msg} codigo={erroGeral.codigo} /> : null}
+      <div className="colunas" style={{ ["--lado" as string]: "340px" }}>
+        <Cartao
+          titulo="Faixas de preço"
+          rodape={
+            <>
+              <span className="pequeno fraco cresce">Salvar troca a tabela inteira; faixa que sair da lista é apagada.</span>
+              <Botao tipo="primario" icone="salvar" ocupado={saving} disabled={loading} onClick={() => void save()}>
+                Salvar tabela
+              </Botao>
+            </>
           }
         >
-          {feedback.text}
+          <p className="pequeno apoio" style={{ marginBottom: 14 }}>
+            Valor total da inscrição conforme a quantidade de ligas escolhidas. Sem faixa exata, o sistema multiplica o valor de 1 liga.
+          </p>
+          <div>
+            {rows.map((row, index) => {
+              const v = numero(row.unitTotalPrice);
+              const q = Number(row.examsCount);
+              const previa = row.unitTotalPrice !== "" && Number.isFinite(v) ? `${moeda(v)}${q > 1 ? ` · ${moeda(v / q)} por liga` : q === 1 ? " por liga" : ""}` : undefined;
+              const nome = row.examsCount ? ligas(q) : "sem quantidade";
+              return (
+                <div className="clam-faixa" key={index}>
+                  <Campo rotulo="Quantidade de ligas" erro={errosLinha[index] ? <ErroCampo msg={errosLinha[index]} c="DADG-CLM-012" /> : undefined}>
+                    <Selecao value={row.examsCount} onChange={(e) => updateRow(index, { examsCount: e.target.value })} aria-invalid={!!errosLinha[index] || undefined}>
+                      <option value="">Escolha</option>
+                      {[1, 2, 3, 4].map((n) => (
+                        <option key={n} value={n}>
+                          {n}
+                        </option>
+                      ))}
+                    </Selecao>
+                  </Campo>
+                  <Campo rotulo="Valor total" ajuda={previa}>
+                    <div className="entrada-prefixo">
+                      <span>R$</span>
+                      <Entrada type="number" min={0.01} step="0.01" inputMode="decimal" className="num" placeholder="0,00" value={row.unitTotalPrice} erro={!!errosLinha[index]} onChange={(e) => updateRow(index, { unitTotalPrice: e.target.value })} />
+                    </div>
+                  </Campo>
+                  <Botao so tipo="fantasma" icone="excluir" onClick={() => setRows((p) => p.filter((_, i) => i !== index))}>
+                    {`Remover faixa de ${nome}`}
+                  </Botao>
+                </div>
+              );
+            })}
+            <div style={{ paddingTop: 14 }}>
+              <Botao pequeno icone="adicionar" onClick={() => setRows((p) => [...p, { examsCount: "", unitTotalPrice: "" }])}>
+                Adicionar faixa
+              </Botao>
+            </div>
+          </div>
+        </Cartao>
+        <div className="pilha fixo-topo">
+          <Cartao titulo="Quanto o candidato paga" corpo="">
+            {resumo.length ? (
+              <Tabela<Faixa>
+                colunas={[
+                  { titulo: "Escolhe", celCls: "cel-titulo", celula: (f) => ligas(f.examsCount) },
+                  { titulo: "Paga", cls: "direita", celCls: "direita cel-canto num medio", celula: (f) => moeda(f.unitTotalPrice) },
+                ]}
+                linhas={resumo}
+                chave={(f) => String(f.examsCount)}
+              />
+            ) : (
+              <p className="pequeno fraco" style={{ padding: 16 }}>Sem faixa, ninguém consegue pagar a inscrição.</p>
+            )}
+          </Cartao>
+          <Aviso tipo="info">Sem faixa para uma quantidade, o sistema multiplica o valor de 1 liga. A faixa de 1 liga é obrigatória.</Aviso>
+          <Aviso icone="pagamentos">Inscrições já pagas não mudam de valor.</Aviso>
         </div>
-      )}
-
-      {loading ? (
-          <div className="clam-muted mt-4 flex items-center gap-2 text-sm">
-          <Loader2 size={16} className="animate-spin" /> Carregando faixas...
-        </div>
-      ) : (
-        <div className="mt-4 grid gap-3">
-          {rows.map((row, index) => {
-            const preview = Number(String(row.unitTotalPrice).replace(",", "."));
-
-            return (
-              <div key={index} className="clam-card grid grid-cols-1 items-end gap-3 md:grid-cols-[1fr_1fr_auto]">
-                <label className="clam-label">Quantidade de ligas
-                  <input
-                    type="number"
-                    min={1} max={4}
-                    step={1}
-                    value={row.examsCount}
-                    onChange={(e) => updateRow(index, { examsCount: e.target.value })}
-                    className="clam-input"
-                    placeholder="ex: 2"
-                  />
-                </label>
-
-                <label className="clam-label">Valor total (R$)
-                  <input
-                    type="number"
-                    min={0.01}
-                    step="0.01"
-                    value={row.unitTotalPrice}
-                    onChange={(e) => updateRow(index, { unitTotalPrice: e.target.value })}
-                    className="clam-input"
-                    placeholder="ex: 90"
-                  />
-                  {Number.isFinite(preview) && row.unitTotalPrice !== "" && (
-                    <div className="clam-muted mt-1 text-xs">{formatCurrency(preview)}</div>
-                  )}
-                </label>
-
-                <button
-                  type="button"
-                  onClick={() => setRows((previous) => previous.filter((_, i) => i !== index))}
-                  className="clam-button clam-button-danger"
-                  title="Remover faixa"
-                >
-                  <Trash2 size={16} /> Remover
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      <button
-        type="button"
-        onClick={() => void save()}
-        disabled={saving || loading}
-        className="clam-button clam-button-primary mt-4"
-      >
-        {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-        Salvar tabela
-      </button>
-
-      <p className="clam-muted mt-2 text-xs">
-        Salvar substitui a tabela inteira: as faixas que não estiverem na lista acima são apagadas.
-      </p>
-    </section>
+      </div>
+    </div>
   );
 }

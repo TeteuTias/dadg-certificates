@@ -2,11 +2,25 @@ import CertificateModel, { ICertificateWithEventPopulate } from "@/lib/models/Ce
 import EventCertificateModel from "@/lib/models/EventCertificateModel";
 import { connectToDatabase } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
+import mongoose from "mongoose";
+
+/** Eventos cujo fundo (frente ou verso) é do modelo buscado, pelo nome na biblioteca ou pelo nome do arquivo. */
+export async function eventosDoModelo(termo: string) {
+    const regex = new RegExp(escapeRegex(termo), "i");
+    const modelos = await mongoose.connection.db!.collection("painel.modelos").find({ nome: regex }, { projection: { arquivo: 1 } }).toArray().catch(() => []);
+    const arquivos = modelos.map((m) => String(m.arquivo)).filter(Boolean);
+    const eventos = await EventCertificateModel.find({
+        $or: [{ templatePath: regex }, { templateVersePath: regex }, ...(arquivos.length ? [{ templatePath: { $in: arquivos } }, { templateVersePath: { $in: arquivos } }] : [])],
+    }).select("_id").lean();
+    return eventos.map((e) => e._id);
+}
 
 type GetAllCertificatesOptions = {
     page?: number;
     limit?: number;
     search?: string;
+    /** Nome do modelo (biblioteca painel.modelos) ou parte do nome do arquivo do fundo. */
+    modelo?: string;
 };
 
 export type GetAllCertificatesResult = {
@@ -32,6 +46,7 @@ export default async function GetAllCertificatesWithPopulateByEventId(
     const rawSearch = options.search?.trim() || "";
 
     let query: Record<string, unknown> = {};
+    const modelo = options.modelo?.trim() || "";
 
     if (rawSearch) {
         const regex = new RegExp(escapeRegex(rawSearch), "i");
@@ -66,6 +81,13 @@ export default async function GetAllCertificatesWithPopulateByEventId(
         }
 
         query = { $or: certificateFilters };
+    }
+
+    if (modelo) {
+        const ids = await eventosDoModelo(modelo);
+        const regex = new RegExp(escapeRegex(modelo), "i");
+        const doModelo = { $or: [{ eventId: { $in: ids } }, { certificatePath: regex }] };
+        query = rawSearch ? { $and: [query, doModelo] } : doModelo;
     }
 
     const [data, total] = await Promise.all([

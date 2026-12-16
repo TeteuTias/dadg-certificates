@@ -1,0 +1,22 @@
+/* CLAM no visual v2: só o que é desta área (tokens do sistema). */
+.clam-faixa { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 14px 0; border-bottom: 1px solid var(--borda); }
+.clam-faixa:first-child { padding-top: 0; }
+.clam-faixa > .botao { margin-top: 26px; }
+.clam-sem-sigla { font-size: 11px; color: var(--texto-3); white-space: nowrap; }
+.clam-liga-resumo { border: 1px solid var(--borda); border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; }
+.clam-mini { width: 80px; height: 30px; text-align: right; }
+.clam-sigla { width: 110px; height: 30px; font-size: 12px; text-transform: uppercase; }
+.clam-correcao { display: flex; gap: 8px; align-items: center; }
+.clam-correcao .selecao { width: 190px; height: 30px; font-size: var(--t-13); }
+.clam-pendencias summary { cursor: pointer; font-size: var(--t-13); font-weight: 500; color: var(--texto-2); }
+.clam-pendencias ul { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; font-size: var(--t-13); }
+.clam-erros { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; font-size: var(--t-13); max-height: 260px; overflow: auto; }
+.clam-rolagem { max-height: 420px; overflow: auto; }
+@media (max-width: 899px) {
+  .clam-faixa { grid-template-columns: minmax(0, 1fr); }
+  .clam-faixa > .botao { margin-top: 0; justify-self: start; }
+  .clam-mini { height: 40px; width: 96px; }
+  .clam-sigla { height: 40px; width: 130px; }
+  .clam-correcao { flex-wrap: wrap; width: 100%; }
+  .clam-correcao .selecao { flex: 1; width: auto; height: 40px; }
+}

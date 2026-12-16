@@ -1,185 +1,259 @@
 "use client";
+import { useRouter } from "next/navigation";
+// Blog: publicações com situação, autor, interações e datas. Excluir manda para a lixeira por 7 dias
+// (POST /api/v2/lixeira {tipo:"post"}), levando comentários, curtidas e favoritos, com Desfazer.
+// A lista continua no GET /api/v1/blog/admin/posts (paginação limit/skip do v1).
 
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import { Edit, Loader2, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { AbasBotao, Aviso, Botao, BotaoLink, Busca, Confirmar, Etiqueta, Icone, Paginacao, Tabela, TopoPagina, dataBR, numBR } from "@/components/v2/ui";
+import { ErroCarregar, Esqueleto, Vazio, CodigoErro } from "@/components/v2/estados";
+import { useToast } from "@/components/v2/toasts";
+import { api, erroDe } from "@/lib/v2/api";
 
-type BlogPost = {
+type Post = {
   _id: string;
   title: string;
   slug: string;
   excerpt?: string;
-  coverImage?: string | null;
   authorName?: string;
   status: "DRAFT" | "PUBLISHED";
+  tags?: string[];
+  likesCount?: number;
+  commentsCount?: number;
   createdAt: string;
+  updatedAt?: string;
 };
+type Lista = { data: Post[]; total: number };
+type Filtro = "todas" | "PUBLISHED" | "DRAFT";
 
-export default function BlogAdminPage() {
-  const [posts, setPosts] = useState<BlogPost[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [pendingId, setPendingId] = useState<string | null>(null);
+const POR_PAGINA = 20;
+const SITE = "https://dadg.com.br";
 
-  const [page, setPage] = useState(0);
-  const [total, setTotal] = useState(0);
-  const pageSize = 20;
+export default function BlogPagina() {
+  const router = useRouter();
+  const toast = useToast();
+  const [pagina, setPagina] = useState(1);
+  const [lista, setLista] = useState<Lista | null>(null);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState<{ negado: boolean; codigo: string } | null>(null);
+  const [filtro, setFiltro] = useState<Filtro>("todas");
+  const [busca, setBusca] = useState("");
+  const [excluir, setExcluir] = useState<Post | null>(null);
+  const [excluindo, setExcluindo] = useState(false);
 
-  const loadPosts = useCallback(async () => {
-    setIsLoading(true);
-    setError("");
-
+  const carregar = useCallback(async () => {
+    setCarregando(true);
+    setErro(null);
     try {
-      const response = await fetch(`/api/v1/blog/admin/posts?limit=${pageSize}&skip=${page * pageSize}`, { cache: "no-store" });
-      if (response.status === 401 || response.status === 403) {
-        setError("Acesso negado. Apenas administradores do DADG podem gerenciar o blog.");
+      const r = await api<Lista>(`/api/v1/blog/admin/posts?limit=${POR_PAGINA}&skip=${(pagina - 1) * POR_PAGINA}`);
+      const dados = Array.isArray(r.data) ? r.data : [];
+      if (pagina > 1 && !dados.length) {
+        setPagina((p) => p - 1);
         return;
       }
-      if (!response.ok) throw new Error("Não foi possível carregar os artigos.");
-
-      const body = await response.json();
-      setPosts(Array.isArray(body?.data) ? body.data : []);
-      setTotal(Number(body.total) || 0);
-      if (page > 0 && !body.data?.length) setPage(previous => previous - 1);
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Erro inesperado ao carregar os artigos.");
+      setLista({ data: dados, total: Number(r.total) || 0 });
+    } catch (e) {
+      const ea = erroDe(e);
+      const negado = ea.status === 401 || ea.status === 403;
+      setErro({ negado, codigo: negado ? "DADG-BLG-001" : "DADG-BLG-101" });
     } finally {
-      setIsLoading(false);
+      setCarregando(false);
     }
-  }, [page]);
+  }, [pagina]);
 
   useEffect(() => {
-    void loadPosts();
-  }, [loadPosts]);
+    void carregar();
+  }, [carregar]);
 
-  const deletePost = async (post: BlogPost) => {
-    if (!confirm(`Excluir definitivamente o artigo "${post.title}"?`)) return;
-
-    setPendingId(post._id);
-    setError("");
-
+  const restaurar = async (entrada: string, titulo: string) => {
     try {
-      const response = await fetch(`/api/v1/blog/admin/posts/${post._id}`, { method: "DELETE" });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok || !body?.success) {
-        throw new Error(body?.error || "Não foi possível excluir o artigo.");
-      }
-      await loadPosts();
-    } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : "Erro ao excluir o artigo.");
-    } finally {
-      setPendingId(null);
+      await api("/api/v2/lixeira/restaurar", { method: "POST", json: { id: entrada } });
+      toast.ok("Publicação restaurada", `“${titulo}” voltou para o blog com as interações.`);
+      await carregar();
+    } catch (e) {
+      toast.falhou("Não foi possível restaurar a publicação", e);
     }
   };
 
+  const confirmarExcluir = async () => {
+    if (!excluir) return;
+    const p = excluir;
+    setExcluindo(true);
+    try {
+      const r = await api<{ entrada: string }>("/api/v2/lixeira", { method: "POST", json: { tipo: "post", id: p._id } });
+      setExcluir(null);
+      toast.ok("Publicação na lixeira", `“${p.title}” saiu do site. Some de vez em 7 dias.`, r.entrada ? { rotulo: "Desfazer", aoClicar: () => void restaurar(r.entrada, p.title) } : undefined);
+      await carregar();
+    } catch (e) {
+      const ea = erroDe(e);
+      toast.erro("Não foi possível excluir a publicação", { texto: `${ea.mensagem} Ela continua no site. Tente de novo.`, codigo: ea.codigo || "DADG-BLG-102" });
+    } finally {
+      setExcluindo(false);
+    }
+  };
+  const fecharExcluir = useCallback(() => setExcluir(null), []);
+
+  const posts = useMemo(() => lista?.data ?? [], [lista]);
+  const contas = useMemo(() => ({ PUBLISHED: posts.filter((p) => p.status === "PUBLISHED").length, DRAFT: posts.filter((p) => p.status === "DRAFT").length }), [posts]);
+  const linhas = useMemo(() => {
+    const t = busca.trim().toLowerCase();
+    return posts.filter((p) => (filtro === "todas" || p.status === filtro) && (!t || `${p.title} ${p.slug} ${(p.tags || []).join(" ")}`.toLowerCase().includes(t)));
+  }, [posts, filtro, busca]);
+  const total = lista?.total ?? 0;
+  const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
+
   return (
-    <main className="mx-auto min-h-screen w-full max-w-6xl px-4 py-10 md:px-8">
-      <div className="glass-card flex flex-col gap-5 rounded-3xl border border-slate-200 p-6 md:flex-row md:items-center md:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.28em] text-blue-600">Blog do DADG</p>
-          <h1 className="mt-2 text-3xl font-bold text-slate-900">Gerenciar publicações</h1>
-          <p className="mt-2 text-sm text-slate-600">
-            Crie, edite e publique os artigos exibidos em dadg.com.br/blog.
-          </p>
-        </div>
+    <div className="pagina">
+      <TopoPagina
+        semLinha
+        titulo="Blog"
+        trilha={[["Painel", "/"], ["Blog"]]}
+        desc="Crie, edite e publique os artigos de dadg.com.br/blog."
+        aoLado={
+          <Etiqueta tipo="ok" icone="externo">
+            Visível no site
+          </Etiqueta>
+        }
+        acoes={
+          <>
+            <Botao icone="atualizar" ocupado={carregando && !!lista} onClick={() => void carregar()}>
+              Atualizar
+            </Botao>
+            <BotaoLink tipo="primario" icone="adicionar" href="/blog/editor/novo">
+              Nova publicação
+            </BotaoLink>
+          </>
+        }
+      />
 
-        <div className="flex flex-wrap gap-3">
-          <button
-            type="button"
-            onClick={() => void loadPosts()}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700"
-          >
-            <RefreshCw size={16} /> Atualizar
-          </button>
-          <Link
-            href="/blog/editor/novo"
-            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white"
-          >
-            <Plus size={18} /> Novo artigo
-          </Link>
-        </div>
-      </div>
-
-      {error && (
-        <p className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700">{error}</p>
-      )}
-
-      {isLoading ? (
-        <div className="flex justify-center py-20">
-          <Loader2 className="h-10 w-10 animate-spin text-blue-600" aria-label="Carregando artigos" />
-        </div>
-      ) : posts.length === 0 ? (
-        <p className="mt-6 rounded-2xl border border-dashed border-slate-300 p-12 text-center text-sm text-slate-500">
-          Nenhum artigo cadastrado até o momento.
-        </p>
+      {erro?.negado ? (
+        <Vazio
+          icone="cadeado"
+          titulo="Acesso negado"
+          texto={
+            <>
+              Apenas administradores do DADG podem gerenciar o blog. Peça o acesso em Equipe e acessos.
+              <br />
+              <CodigoErro codigo={erro.codigo} />
+            </>
+          }
+          acoes={<BotaoLink href="/">Voltar ao Início</BotaoLink>}
+        />
+      ) : erro ? (
+        <ErroCarregar titulo="Não foi possível carregar as publicações" texto="A conexão com o servidor falhou. O blog no site continua no ar." codigo={erro.codigo} aoTentar={() => void carregar()} />
+      ) : !lista ? (
+        <Esqueleto texto="Carregando publicações…" linhas={5} />
+      ) : !total ? (
+        <Vazio
+          icone="blog"
+          titulo="Nenhuma publicação cadastrada até o momento"
+          texto="Escreva a primeira. Ela fica como rascunho até você publicar."
+          acoes={
+            <BotaoLink tipo="primario" icone="adicionar" href="/blog/editor/novo">
+              Nova publicação
+            </BotaoLink>
+          }
+        />
       ) : (
-        <div className="mt-6 overflow-hidden rounded-3xl border border-slate-200 bg-white">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
-                  <th className="p-5">Artigo</th>
-                  <th className="p-5">Status</th>
-                  <th className="p-5">Criado em</th>
-                  <th className="p-5 text-right">Ações</th>
-                </tr>
-              </thead>
-              <tbody>
-                {posts.map((post) => (
-                  <tr key={post._id} className="border-b border-slate-100 last:border-b-0">
-                    <td className="p-5">
-                      <div className="font-semibold text-slate-900">{post.title}</div>
-                      <div className="mt-0.5 max-w-[280px] truncate font-mono text-xs text-slate-500">/{post.slug}</div>
-                    </td>
-                    <td className="p-5">
-                      <span
-                        className={`inline-flex w-max items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold ${
-                          post.status === "PUBLISHED"
-                            ? "border border-emerald-200 bg-emerald-50 text-emerald-700"
-                            : "border border-amber-200 bg-amber-50 text-amber-700"
-                        }`}
-                      >
-                        {post.status === "PUBLISHED" ? "PUBLICADO" : "RASCUNHO"}
-                      </span>
-                    </td>
-                    <td className="p-5 text-sm text-slate-600">
-                      {new Date(post.createdAt).toLocaleDateString("pt-BR", {
-                        day: "2-digit",
-                        month: "short",
-                        year: "numeric",
-                      })}
-                    </td>
-                    <td className="p-5">
-                      <div className="flex items-center justify-end gap-2">
-                        <Link
-                          href={`/blog/editor/${post._id}`}
-                          className="inline-flex items-center gap-2 rounded-xl bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700"
-                        >
-                          <Edit size={16} /> Editar
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() => void deletePost(post)}
-                          disabled={pendingId === post._id}
-                          className="rounded-xl p-2 text-red-600 disabled:opacity-50"
-                          title="Excluir artigo"
-                        >
-                          <Trash2 size={18} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <>
+          <AbasBotao<Filtro>
+            itens={[
+              { valor: "todas", rotulo: "Todas", n: posts.length },
+              { valor: "PUBLISHED", rotulo: "Publicadas", n: contas.PUBLISHED },
+              { valor: "DRAFT", rotulo: "Rascunhos", n: contas.DRAFT },
+            ]}
+            ativa={filtro}
+            aoMudar={setFiltro}
+          />
+          <div className="filtros">
+            <Busca valor={busca} aoMudar={setBusca} ph="Título ou tag" />
+            {paginas > 1 ? <span className="pequeno fraco">As abas e a busca valem para esta página.</span> : null}
           </div>
-        </div>
+          {linhas.length ? (
+            <Tabela<Post>
+              aoAbrir={(p) => router.push(`/blog/editor/${p._id}`)}
+              colunas={[
+                {
+                  titulo: "Publicação",
+                  celCls: "cel-titulo",
+                  celula: (p) => (
+                    <>
+                      <Link className="principal" href={`/blog/editor/${p._id}`}>
+                        {p.title}
+                      </Link>
+                      <span className="sub mono">/blog/{p.slug}</span>
+                    </>
+                  ),
+                },
+                { titulo: "Status", celCls: "cel-canto", celula: (p) => (p.status === "PUBLISHED" ? <Etiqueta tipo="ok">Publicada</Etiqueta> : <Etiqueta>Rascunho</Etiqueta>) },
+                { titulo: "Autor", rotulo: "Autor", celula: (p) => p.authorName || <span className="fraco">Equipe DADG</span> },
+                {
+                  titulo: "Interação",
+                  rotulo: "Interação",
+                  celula: (p) =>
+                    p.likesCount || p.commentsCount ? (
+                      <span className="interacoes" title="Curtidas e comentários">
+                        <Icone nome="curtir" tam={16} />
+                        {numBR(p.likesCount || 0)}
+                        <Icone nome="comentario" tam={16} />
+                        {numBR(p.commentsCount || 0)}
+                      </span>
+                    ) : (
+                      <span className="fraco">sem interações</span>
+                    ),
+                },
+                { titulo: "Criada em", rotulo: "Criada em", celula: (p) => <span className="num">{dataBR(p.createdAt)}</span> },
+                { titulo: "Atualizada", rotulo: "Atualizada", celula: (p) => <span className="num">{dataBR(p.updatedAt || p.createdAt)}</span> },
+                {
+                  titulo: "",
+                  cls: "col-acoes",
+                  celCls: "col-acoes",
+                  celula: (p) => (
+                    <div className="linha">
+                      <Link className="botao botao--fantasma botao--pequeno botao--icone" href={`/blog/editor/${p._id}`} aria-label={`Editar ${p.title}`} title="Editar">
+                        <Icone nome="editar" />
+                      </Link>
+                      {p.status === "PUBLISHED" ? (
+                        <a className="botao botao--fantasma botao--pequeno botao--icone" href={`${SITE}/blog/${p.slug}`} target="_blank" rel="noopener noreferrer" aria-label={`Ver no site: ${p.title}`} title="Ver no site">
+                          <Icone nome="externo" />
+                        </a>
+                      ) : null}
+                      <Botao so pequeno tipo="fantasma" icone="excluir" onClick={() => setExcluir(p)}>
+                        Excluir
+                      </Botao>
+                    </div>
+                  ),
+                },
+              ]}
+              linhas={linhas}
+              chave={(p) => p._id}
+              rodape={<Paginacao texto={`${numBR(linhas.length)} de ${numBR(total)} publicações · página ${pagina} de ${paginas}`} pagina={pagina} total={paginas} aoMudar={setPagina} />}
+            />
+          ) : (
+            <Vazio icone="buscar" titulo="Nenhuma publicação neste filtro" texto={busca ? `Nada com “${busca}” nesta página.` : undefined} />
+          )}
+        </>
       )}
-      <nav aria-label="Paginação dos artigos" className="mt-6 flex items-center justify-between gap-4">
-        <button disabled={page === 0 || isLoading} onClick={() => setPage(p => p - 1)} className="rounded-xl border px-4 py-2 disabled:opacity-40">Anterior</button>
-        <span className="text-sm">Página {page + 1} de {Math.max(1, Math.ceil(total / pageSize))} · {total} artigos</span>
-        <button disabled={(page + 1) * pageSize >= total || isLoading} onClick={() => setPage(p => p + 1)} className="rounded-xl border px-4 py-2 disabled:opacity-40">Próxima</button>
-      </nav>
-    </main>
+
+      <Confirmar
+        aberto={!!excluir}
+        aoFechar={fecharExcluir}
+        perigo
+        titulo="Excluir a publicação?"
+        texto={
+          excluir
+            ? `“${excluir.title}” sai do site agora e vai para a lixeira por 7 dias, com ${numBR(excluir.likesCount || 0)} curtidas, os favoritos e ${numBR(excluir.commentsCount || 0)} comentários. Dá para restaurar nesse prazo.`
+            : undefined
+        }
+        botao="Excluir publicação"
+        ocupado={excluindo}
+        aoConfirmar={() => void confirmarExcluir()}
+      >
+        <Aviso tipo="info">
+          Quer só tirar do ar? Mude a situação para <strong>Rascunho</strong> no editor. O texto e as interações ficam guardados.
+        </Aviso>
+      </Confirmar>
+    </div>
   );
 }

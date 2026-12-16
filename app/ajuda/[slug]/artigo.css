@@ -1,0 +1,15 @@
+/* Artigo da Central de Ajuda (maquete ajuda-artigo). */
+.art-video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: var(--raio-3, 8px); background: #11161d; }
+.art-passo { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--superficie-3); font-size: var(--t-12); flex: none; }
+.passo-print { margin-top: 10px; width: 360px; max-width: 100%; border: 1px solid var(--borda); border-radius: 10px; overflow: hidden; background: var(--superficie-2); }
+.passo-print img { display: block; width: 100%; height: auto; }
+.art-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.art-nav a { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1px solid var(--borda); border-radius: 8px; min-width: 0; }
+.art-nav a:hover { background: var(--superficie-2); }
+.art-nav small { font-size: var(--t-12); color: var(--texto-3); display: flex; align-items: center; gap: 4px; }
+.art-nav span { font-size: var(--t-13); font-weight: var(--peso-medio); color: var(--acento-texto); }
+.art-nav a:last-child:not(:first-child) { text-align: right; align-items: flex-end; }
+@media (max-width: 899px) {
+  .art-nav { grid-template-columns: minmax(0, 1fr); }
+  .art-nav a:last-child:not(:first-child) { text-align: left; align-items: flex-start; }
+}

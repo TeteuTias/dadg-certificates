@@ -1,180 +1,119 @@
 "use client";
+// Emitir certificados, passo 1: escolher o evento (busca por nome ou ID, carregar mais).
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { IEventCertificate } from "@/lib/models/EventCertificateModel";
-import { PoppinsFontLib } from "@/public/fonts/lib/Poppins";
-import LoadingPage from "@/components/LoadingPage";
-import "./page.css";
+import type { IEventCertificate } from "@/lib/models/EventCertificateModel";
+import { Botao, Busca, Icone, TopoPagina, numBR } from "@/components/v2/ui";
+import { ErroCarregar, Esqueleto, Vazio } from "@/components/v2/estados";
 
 const PAGE_SIZE = 48;
 
-type EventsResponse = {
-    data: IEventCertificate[];
-    total: number;
-    page: number;
-    limit: number;
-    hasMore: boolean;
-};
+type EventsResponse = { data: IEventCertificate[]; total: number; page: number; limit: number; hasMore: boolean };
 
 export default function Page() {
-    const [isLoading, setLoading] = useState<boolean>(true);
-    const [isLoadingMore, setIsLoadingMore] = useState<boolean>(false);
-    const [data, setData] = useState<IEventCertificate[]>([]);
-    const [searchQuery, setSearchQuery] = useState<string>("");
-    const [activeQuery, setActiveQuery] = useState<string>("");
-    const [page, setPage] = useState<number>(1);
-    const [total, setTotal] = useState<number>(0);
-    const [hasMore, setHasMore] = useState<boolean>(false);
+  const [isLoading, setLoading] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [erro, setErro] = useState(false);
+  const [data, setData] = useState<IEventCertificate[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [activeQuery, setActiveQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
 
-    useEffect(() => {
-        const timeout = window.setTimeout(() => {
-            setPage(1);
-            setActiveQuery(searchQuery.trim());
-        }, 300);
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      setPage(1);
+      setActiveQuery(searchQuery.trim());
+    }, 300);
+    return () => window.clearTimeout(t);
+  }, [searchQuery]);
 
-        return () => window.clearTimeout(timeout);
-    }, [searchQuery]);
+  useEffect(() => {
+    const controller = new AbortController();
+    (async () => {
+      if (page === 1) setLoading(true);
+      else setIsLoadingMore(true);
+      setErro(false);
+      const sp = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE) });
+      if (activeQuery) sp.set("search", activeQuery);
+      try {
+        const res = await fetch(`/api/get/allEvents/?${sp.toString()}`, { signal: controller.signal });
+        if (!res.ok) throw new Error("Não foi possível carregar os eventos.");
+        const json: EventsResponse = await res.json();
+        setData((prev) => (page === 1 ? json.data : [...prev, ...json.data]));
+        setTotal(json.total);
+        setHasMore(json.hasMore);
+      } catch (error) {
+        if (!(error instanceof DOMException && error.name === "AbortError")) setErro(true);
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+          setIsLoadingMore(false);
+        }
+      }
+    })();
+    return () => controller.abort();
+  }, [page, activeQuery, tentativa]);
 
-    useEffect(() => {
-        const controller = new AbortController();
-
-        const fetchData = async () => {
-            if (page === 1) {
-                setLoading(true);
-            } else {
-                setIsLoadingMore(true);
-            }
-
-            const searchParams = new URLSearchParams({
-                page: String(page),
-                limit: String(PAGE_SIZE),
-            });
-
-            if (activeQuery) {
-                searchParams.set("search", activeQuery);
-            }
-
-            try {
-                const res = await fetch(`/api/get/allEvents/?${searchParams.toString()}`, {
-                    signal: controller.signal,
-                });
-
-                if (!res.ok) {
-                    throw new Error("Nao foi possivel carregar os eventos.");
-                }
-
-                const dataJson: EventsResponse = await res.json();
-
-                setData((previousData) => page === 1
-                    ? dataJson.data
-                    : [...previousData, ...dataJson.data]
-                );
-                setTotal(dataJson.total);
-                setHasMore(dataJson.hasMore);
-            } catch (error) {
-                if (!(error instanceof DOMException && error.name === "AbortError")) {
-                    console.error(error);
-                }
-            } finally {
-                if (!controller.signal.aborted) {
-                    setLoading(false);
-                    setIsLoadingMore(false);
-                }
-            }
-        };
-
-        fetchData();
-
-        return () => controller.abort();
-    }, [page, activeQuery]);
-
-    if (isLoading) {
-        return <LoadingPage message="Carregando eventos..." />;
-    }
-
-    return (
-        <main className="create-certificate-container" style={PoppinsFontLib.style}>
-            <h1 className="create-certificate-title">Escolha um Evento para Criar um Novo Certificado</h1>
-            <div className="search-section">
-                <div className="search-input-wrapper">
-                    <input
-                        type="text"
-                        placeholder="Pesquisar..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="glass-input"
-                        style={{ width: "100%" }}
-                    />
+  return (
+    <div className="pagina">
+      <TopoPagina
+        titulo="Emitir certificados"
+        trilha={[["Painel", "/"], ["Certificados", "/todosCertificados"], ["Emitir"]]}
+        desc="Escolha o evento e o jeito de emitir: um certificado, vários por planilha ou com frente e verso."
+      />
+      <div className="filtros">
+        <Busca valor={searchQuery} aoMudar={setSearchQuery} ph="Nome do evento ou ID" />
+      </div>
+      {isLoading ? (
+        <Esqueleto texto="Carregando eventos…" linhas={4} />
+      ) : erro && !data.length ? (
+        <ErroCarregar titulo="Não foi possível carregar os eventos" texto="O servidor não respondeu. Nenhum certificado foi criado." codigo="DADG-EVT-101" aoTentar={() => setTentativa((n) => n + 1)} />
+      ) : data.length === 0 ? (
+        <Vazio titulo="Nenhum evento encontrado" texto={activeQuery ? `Nada com “${activeQuery}” no nome ou no ID.` : "Crie um evento para emitir certificados."} acoes={<Link className="botao" href="/criarEvento">Criar evento</Link>} />
+      ) : (
+        <>
+          <p className="pequeno fraco" style={{ margin: "0 0 8px" }}>
+            {activeQuery ? `Foram encontrados ${numBR(total)} resultados` : `Mostrando ${numBR(data.length)} de ${numBR(total)} eventos`}
+          </p>
+          <div className="pilha pilha--2">
+            {data.map((event) => {
+              const id = String(event._id);
+              return (
+                <div key={id} className="escolha-evento" style={{ marginBottom: 0 }}>
+                  <span className="lista__icone">
+                    <Icone nome="eventos" />
+                  </span>
+                  <div className="cresce">
+                    <div className="pequeno fraco">
+                      <span className="mono">ID {id}</span>
+                    </div>
+                    <div className="medio">{event.eventName}</div>
+                    {event.eventDescription ? <div className="pequeno apoio corta">{String(event.eventDescription)}</div> : null}
+                    <a className="pequeno link-ver" href={`/todosCertificados/${id}`} target="_blank" rel="noopener noreferrer">
+                      Certificados do evento
+                      <Icone nome="externo" tam={12} />
+                    </a>
+                  </div>
+                  <Link className="botao botao--primario botao--pequeno" href={`/createCertificate/create/${id}`}>
+                    Usar este evento
+                  </Link>
                 </div>
-                {data.length !== 0 && (
-                    <h2 className="search-results-count">
-                        {activeQuery ? (
-                            <>Foram encontrados <span>{total}</span> resultados</>
-                        ) : (
-                            <>Mostrando <span>{data.length}</span> de <span>{total}</span> eventos</>
-                        )}
-                    </h2>
-                )}
+              );
+            })}
+          </div>
+          {hasMore ? (
+            <div style={{ marginTop: 16 }}>
+              <Botao icone="seta-baixo" ocupado={isLoadingMore} onClick={() => setPage((p) => p + 1)}>
+                {isLoadingMore ? "Carregando mais…" : "Carregar mais eventos"}
+              </Botao>
             </div>
-            <div className="glass-container events-list" style={{ width: "100%", maxWidth: "1000px" }}>
-                {data.length === 0 ? (
-                    <div className="empty-state">Nenhum evento encontrado</div>
-                ) : (
-                    data.map((event) => (
-                        <EventComponent key={String(event._id)} event={event} />
-                    ))
-                )}
-            </div>
-            {hasMore && (
-                <button
-                    type="button"
-                    className="event-load-more-button"
-                    onClick={() => setPage((currentPage) => currentPage + 1)}
-                    disabled={isLoadingMore}
-                >
-                    {isLoadingMore ? "Carregando mais..." : "Carregar mais eventos"}
-                </button>
-            )}
-        </main>
-    );
+          ) : null}
+        </>
+      )}
+    </div>
+  );
 }
-
-const EventComponent: React.FC<{ event: IEventCertificate }> = ({ event }) => {
-    return (
-        <div className="glass-card event-item">
-            <div className="event-field">
-                <span className="event-field-label">Identificação</span>
-                <span className="event-field-value">{String(event._id)}</span>
-            </div>
-
-            <div className="event-field">
-                <span className="event-field-label">Nome do Evento</span>
-                <span className="event-field-value">{event.eventName}</span>
-            </div>
-
-            <div className="event-field">
-                <span className="event-field-label">Descrição do Evento</span>
-                <span className="event-field-value">{String(event.eventDescription)}</span>
-            </div>
-
-            <div className="event-actions">
-                <Link
-                    prefetch={false}
-                    href={`/createCertificate/create/${event._id}`}
-                    target="_blank"
-                    className="event-button event-button-primary"
-                >
-                    Criar Certificado
-                </Link>
-                <Link
-                    prefetch={false}
-                    href={`/todosCertificados/${event._id}`}
-                    target="_blank"
-                    className="event-button event-button-primary"
-                >
-                    Ver Certificados Do Evento
-                </Link>
-            </div>
-        </div>
-    );
-};

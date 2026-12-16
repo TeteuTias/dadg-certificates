@@ -57,70 +57,56 @@ export type ValidatedAvisosPayload = {
   mensagemCustomizada: string;
 };
 
+const OPCAO_DOCUMENTACAO: AvisoOption = {
+  value: "documentacao_faltando",
+  label: "Documentação faltando",
+  description: "Cobra os documentos que ainda não chegaram",
+  helper: "Mensagem pronta pedindo a documentação que falta.",
+};
+const OPCAO_TESTE: AvisoOption = {
+  value: "teste",
+  label: "Teste",
+  description: "Disparo controlado para conferir a integração",
+  helper: `Ignora as coordenadorias marcadas e envia apenas para ${EMAIL_TESTE}.`,
+};
+const OPCAO_CUSTOMIZADO: AvisoOption = {
+  value: "customizado",
+  label: "Customizado",
+  description: "Assunto e mensagem livres",
+  helper: "Exige assunto e mensagem antes de liberar o envio.",
+};
+
+/** Modelos por tipo. Os valores (value) são o contrato com o Apps Script: não mudar. */
 export const AVISO_GROUPS: Record<AvisoTipo, AvisoOption[]> = {
-  pre: [
-    {
-      value: "documentacao_faltando",
-      label: "Documentacao faltando",
-      description: "Cobra o envio dos documentos pendentes que ainda nao chegaram.",
-      helper: "Mensagem automatica para regularizacao da documentacao faltante.",
-    },
-    {
-      value: "teste",
-      label: "Teste",
-      description: "Disparo controlado para validar a integracao do sistema.",
-      helper: `Ignora as coordenadorias marcadas e envia apenas para ${EMAIL_TESTE}.`,
-    },
-    {
-      value: "customizado",
-      label: "Customizado",
-      description: "Permite escrever assunto e mensagem manualmente para o disparo.",
-      helper: "Exige assunto e mensagem antes de liberar o envio.",
-    },
-  ],
+  pre: [OPCAO_DOCUMENTACAO, OPCAO_TESTE, OPCAO_CUSTOMIZADO],
   pos: [
     {
       value: "3_dias",
-      label: "Prazo acabando em 3 dias",
-      description: "Comunicado preventivo para acelerar o envio da documentacao.",
-      helper: "Mensagem automatica informando que o prazo termina em 3 dias.",
+      label: "Prazo acaba em 3 dias",
+      description: "Lembrete de prestação de contas",
+      helper: "Mensagem pronta avisando que o prazo termina em 3 dias.",
     },
     {
       value: "2_dias",
-      label: "Prazo acabando em 2 dias",
-      description: "Lembrete de reforco para evitar pendencias perto do prazo final.",
-      helper: "Mensagem automatica informando que o prazo termina em 2 dias.",
+      label: "Prazo acaba em 2 dias",
+      description: "Reforço para evitar pendência perto do prazo",
+      helper: "Mensagem pronta avisando que o prazo termina em 2 dias.",
     },
     {
       value: "1_dia",
-      label: "Prazo acabando em 1 dia",
-      description: "Aviso urgente para as coordenadorias priorizarem o envio.",
-      helper: "Mensagem automatica com tom de urgencia para o ultimo dia util.",
+      label: "Prazo acaba em 1 dia",
+      description: "Aviso urgente do último dia",
+      helper: "Mensagem pronta, em tom de urgência, para o último dia.",
     },
     {
       value: "vencido",
-      label: "Prazo vencido - justificar atraso",
-      description: "Solicitacao de justificativa e previsao de envio dos documentos.",
-      helper: "Mensagem automatica pedindo justificativa de atraso apos o vencimento.",
+      label: "Prazo vencido",
+      description: "Pede justificativa do atraso",
+      helper: "Mensagem pronta pedindo a justificativa do atraso e a previsão de envio.",
     },
-    {
-      value: "documentacao_faltando",
-      label: "Documentacao faltando",
-      description: "Cobra o envio dos documentos pendentes que ainda nao chegaram.",
-      helper: "Mensagem automatica para regularizacao da documentacao faltante.",
-    },
-    {
-      value: "teste",
-      label: "Teste",
-      description: "Disparo controlado para validar a integracao do sistema.",
-      helper: `Ignora as coordenadorias marcadas e envia apenas para ${EMAIL_TESTE}.`,
-    },
-    {
-      value: "customizado",
-      label: "Customizado",
-      description: "Permite escrever assunto e mensagem manualmente para o disparo.",
-      helper: "Exige assunto e mensagem antes de liberar o envio.",
-    },
+    OPCAO_DOCUMENTACAO,
+    OPCAO_TESTE,
+    OPCAO_CUSTOMIZADO,
   ],
 };
 

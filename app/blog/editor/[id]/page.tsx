@@ -1,34 +1,23 @@
 "use client";
+// Editor de publicação do blog (nova e edição). Mesmas rotas do v1: GET/PUT /api/v1/blog/admin/posts/[id]
+// e POST /api/v1/blog/admin/posts. Publicação nova guarda rascunho automático (aparelho + servidor).
 
-import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Eye, Image as ImageIcon, Loader2, Save } from "lucide-react";
+import { AreaTexto, Botao, BotaoLink, Campo, Cartao, Entrada, Icone, Segmentado, TopoPagina, dataBR, numBR } from "@/components/v2/ui";
+import { CodigoErro, ErroCarregar, NaoEncontrado, RascunhoRecuperado, SalvoAuto } from "@/components/v2/estados";
+import { useToast } from "@/components/v2/toasts";
+import { useRascunho } from "@/components/v2/useRascunho";
+import { api, erroDe } from "@/lib/v2/api";
+import "./editor.css";
 
-type BlogPostForm = {
-  title: string;
-  slug: string;
-  excerpt: string;
-  content: string;
-  coverImage: string;
-  authorName: string;
-  tags: string;
-  status: "DRAFT" | "PUBLISHED";
-};
+type Form = { title: string; slug: string; excerpt: string; content: string; coverImage: string; authorName: string; tags: string; status: "DRAFT" | "PUBLISHED" };
+type Info = { likesCount: number; commentsCount: number; createdAt?: string; updatedAt?: string };
+const VAZIO: Form = { title: "", slug: "", excerpt: "", content: "", coverImage: "", authorName: "", tags: "", status: "DRAFT" };
+type Erro = { geral?: string; codigo?: string; campo?: "title" | "slug" | "excerpt" | "content" };
 
-const EMPTY_FORM: BlogPostForm = {
-  title: "",
-  slug: "",
-  excerpt: "",
-  content: "",
-  coverImage: "",
-  authorName: "",
-  tags: "",
-  status: "DRAFT",
-};
-
-function generateSlug(text: string) {
-  return text
+function gerarSlug(texto: string) {
+  return texto
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
@@ -38,263 +27,332 @@ function generateSlug(text: string) {
     .replace(/--+/g, "-");
 }
 
-export default function BlogEditorPage() {
+const FERRAMENTAS: { rotulo: string; icone?: "menu" | "vinculos" | "imagem"; marca?: string; antes: string; depois: string; modelo?: string }[] = [
+  { rotulo: "Título", marca: "T", antes: "<h2>", depois: "</h2>", modelo: "Título da seção" },
+  { rotulo: "Negrito", marca: "B", antes: "<strong>", depois: "</strong>", modelo: "texto" },
+  { rotulo: "Itálico", marca: "I", antes: "<em>", depois: "</em>", modelo: "texto" },
+  { rotulo: "Lista", icone: "menu", antes: "<ul>\n  <li>", depois: "</li>\n</ul>", modelo: "item" },
+  { rotulo: "Link", icone: "vinculos", antes: '<a href="https://">', depois: "</a>", modelo: "texto do link" },
+  { rotulo: "Imagem", icone: "imagem", antes: '<img src="https://', depois: '" alt="" />', modelo: "" },
+];
+
+export default function EditorBlog() {
   const router = useRouter();
+  const toast = useToast();
   const params = useParams<{ id: string }>();
-  const postId = params?.id ?? "novo";
-  const isNewPost = postId === "novo";
+  const id = params?.id ?? "novo";
+  const nova = id === "novo";
 
-  const [form, setForm] = useState<BlogPostForm>(EMPTY_FORM);
-  const [isFetching, setIsFetching] = useState(!isNewPost);
-  const [isSaving, setIsSaving] = useState(false);
-  const [showPreview, setShowPreview] = useState(false);
-  const [error, setError] = useState("");
+  const [form, setForm] = useState<Form>(VAZIO);
+  const [info, setInfo] = useState<Info | null>(null);
+  const [estado, setEstado] = useState<"carregando" | "pronto" | "nao-encontrado" | "erro">(nova ? "pronto" : "carregando");
+  const [codigoCarga, setCodigoCarga] = useState<string | null>(null);
+  const [salvando, setSalvando] = useState(false);
+  const [aba, setAba] = useState<"html" | "previa">("html");
+  const [erro, setErro] = useState<Erro | null>(null);
+  const texto = useRef<HTMLTextAreaElement>(null);
+  const rascunho = useRascunho<Form>("blog-novo", { vazio: (d) => !d.title.trim() && !d.excerpt.trim() && !d.content.trim() });
 
-  const loadPost = useCallback(async () => {
-    setIsFetching(true);
-    setError("");
-
+  const carregar = useCallback(async () => {
+    setEstado("carregando");
     try {
-      const response = await fetch(`/api/v1/blog/admin/posts/${postId}`, { cache: "no-store" });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok || !body?.success) {
-        throw new Error(body?.error || "Não foi possível carregar o artigo.");
+      const r = await api<{ data: Record<string, unknown> | null }>(`/api/v1/blog/admin/posts/${id}`);
+      const p = r.data;
+      if (!p) {
+        setEstado("nao-encontrado");
+        return;
       }
-
-      const post = body.data as Record<string, unknown> | null;
-      if (!post) throw new Error("Artigo não encontrado.");
-
       setForm({
-        title: String(post.title ?? ""),
-        slug: String(post.slug ?? ""),
-        excerpt: String(post.excerpt ?? ""),
-        content: String(post.content ?? ""),
-        coverImage: String(post.coverImage ?? ""),
-        authorName: String(post.authorName ?? ""),
-        tags: Array.isArray(post.tags) ? post.tags.join(", ") : "",
-        status: post.status === "PUBLISHED" ? "PUBLISHED" : "DRAFT",
+        title: String(p.title ?? ""),
+        slug: String(p.slug ?? ""),
+        excerpt: String(p.excerpt ?? ""),
+        content: String(p.content ?? ""),
+        coverImage: String(p.coverImage ?? ""),
+        authorName: String(p.authorName ?? ""),
+        tags: Array.isArray(p.tags) ? p.tags.join(", ") : "",
+        status: p.status === "PUBLISHED" ? "PUBLISHED" : "DRAFT",
       });
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Erro ao carregar o artigo.");
-    } finally {
-      setIsFetching(false);
+      setInfo({ likesCount: Number(p.likesCount) || 0, commentsCount: Number(p.commentsCount) || 0, createdAt: p.createdAt as string, updatedAt: p.updatedAt as string });
+      setEstado("pronto");
+    } catch (e) {
+      const ea = erroDe(e);
+      if (ea.status === 404 || ea.status === 400) setEstado("nao-encontrado");
+      else {
+        setCodigoCarga(ea.status === 403 || ea.status === 401 ? "DADG-BLG-001" : "DADG-BLG-103");
+        setEstado("erro");
+      }
     }
-  }, [postId]);
+  }, [id]);
 
   useEffect(() => {
-    if (!isNewPost) void loadPost();
-  }, [isNewPost, loadPost]);
+    if (!nova) void carregar();
+  }, [nova, carregar]);
 
-  const handleTitleChange = (value: string) => {
-    setForm((previous) => {
-      const shouldSyncSlug = isNewPost && (!previous.slug || previous.slug === generateSlug(previous.title));
-      return shouldSyncSlug ? { ...previous, title: value, slug: generateSlug(value) } : { ...previous, title: value };
+  const mudar = (parcial: Partial<Form>) => {
+    const novo = { ...form, ...parcial };
+    setForm(novo);
+    if (nova) rascunho.salvar(novo);
+    if (erro?.campo && erro.campo in parcial) setErro(null);
+  };
+  const mudarTitulo = (v: string) => {
+    const sincroniza = nova && (!form.slug || form.slug === gerarSlug(form.title));
+    mudar(sincroniza ? { title: v, slug: gerarSlug(v) } : { title: v });
+  };
+
+  const inserir = (f: (typeof FERRAMENTAS)[number]) => {
+    const el = texto.current;
+    const ini = el?.selectionStart ?? form.content.length;
+    const fim = el?.selectionEnd ?? form.content.length;
+    const sel = form.content.slice(ini, fim) || f.modelo || "";
+    const novo = form.content.slice(0, ini) + f.antes + sel + f.depois + form.content.slice(fim);
+    mudar({ content: novo });
+    requestAnimationFrame(() => {
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(ini + f.antes.length, ini + f.antes.length + sel.length);
     });
   };
 
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setIsSaving(true);
-    setError("");
-
+  const salvar = async () => {
+    setErro(null);
+    if (!form.title.trim()) return setErro({ campo: "title", geral: "Escreva o título da publicação.", codigo: "DADG-BLG-003" });
+    if (!form.slug.trim()) return setErro({ campo: "slug", geral: "Informe o endereço da publicação." });
+    if (!form.excerpt.trim()) return setErro({ campo: "excerpt", geral: "Escreva o resumo da publicação." });
+    if (!form.content.trim()) return setErro({ campo: "content", geral: "Escreva o conteúdo da publicação." });
+    setSalvando(true);
     try {
-      const response = await fetch(
-        isNewPost ? "/api/v1/blog/admin/posts" : `/api/v1/blog/admin/posts/${postId}`,
-        {
-          method: isNewPost ? "POST" : "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            ...form,
-            coverImage: form.coverImage.trim() || null,
-            tags: form.tags
-              .split(",")
-              .map((tag) => tag.trim())
-              .filter(Boolean),
-          }),
+      await api(nova ? "/api/v1/blog/admin/posts" : `/api/v1/blog/admin/posts/${id}`, {
+        method: nova ? "POST" : "PUT",
+        json: {
+          ...form,
+          coverImage: form.coverImage.trim() || null,
+          tags: form.tags
+            .split(",")
+            .map((t) => t.trim())
+            .filter(Boolean),
         },
-      );
-
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok || !body?.success) {
-        throw new Error(body?.error || "Não foi possível salvar o artigo.");
-      }
-
+      });
+      if (nova) rascunho.concluir();
+      toast.ok(nova ? "Publicação criada" : "Publicação salva", form.status === "PUBLISHED" ? "As mudanças já aparecem no site." : "Ela fica como rascunho até você publicar.");
       router.push("/blog");
       router.refresh();
-    } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Erro ao salvar o artigo.");
+    } catch (e) {
+      const ea = erroDe(e);
+      if (/slug|URL amig/i.test(ea.mensagem)) setErro({ campo: "slug", geral: "Esse endereço já é usado por outra publicação. Escolha outro.", codigo: "DADG-BLG-002" });
+      else if (ea.status === 404) setErro({ geral: "Publicação não encontrada. Ela pode ter sido excluída.", codigo: "DADG-BLG-004" });
+      else {
+        setErro({ geral: `${ea.mensagem} O texto continua na tela.`, codigo: ea.status === 403 ? "DADG-BLG-001" : "DADG-BLG-104" });
+        toast.falhou("Não foi possível salvar a publicação", ea);
+      }
     } finally {
-      setIsSaving(false);
+      setSalvando(false);
     }
   };
 
-  const inputClass =
-    "w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-slate-900 outline-none focus:ring-2 focus:ring-blue-600";
+  const tituloPagina = nova ? "Nova publicação" : "Editar publicação";
+  const trilha: [string, string?][] = [["Painel", "/"], ["Blog", "/blog"], [nova ? "Nova publicação" : form.title || "Publicação"]];
 
-  const previewHtml = useMemo(() => form.content, [form.content]);
-
-  if (isFetching) {
+  if (estado === "nao-encontrado")
     return (
-      <main className="flex min-h-screen items-center justify-center">
-        <Loader2 className="h-10 w-10 animate-spin text-blue-600" aria-label="Carregando artigo" />
-      </main>
+      <div className="pagina">
+        <TopoPagina titulo="Publicação não encontrada" trilha={[["Painel", "/"], ["Blog", "/blog"], ["Publicação"]]} />
+        <NaoEncontrado titulo="Publicação não encontrada" texto="O link pode estar errado ou a publicação foi excluída. O que foi excluído há menos de 7 dias está na Lixeira." voltar={["Voltar ao blog", "/blog"]} codigo="DADG-BLG-004" />
+      </div>
     );
-  }
+  if (estado === "erro")
+    return (
+      <div className="pagina">
+        <TopoPagina titulo="Editar publicação" trilha={[["Painel", "/"], ["Blog", "/blog"], ["Publicação"]]} />
+        <ErroCarregar titulo="Não foi possível carregar a publicação" texto="A conexão com o servidor falhou. O texto no site não mudou." codigo={codigoCarga} aoTentar={() => void carregar()} voltar={() => router.push("/blog")} />
+      </div>
+    );
+  if (estado === "carregando")
+    return (
+      <div className="pagina pagina--larga">
+        <TopoPagina titulo="Editar publicação" trilha={[["Painel", "/"], ["Blog", "/blog"], ["Publicação"]]} />
+        <div className="colunas" style={{ ["--lado" as string]: "320px" }} aria-busy="true">
+          <div className="pilha">
+            <span className="esqueleto" style={{ width: "70%", height: 30 }} />
+            <span className="esqueleto" style={{ width: "100%", height: 56 }} />
+            <div className="cartao" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
+              {Array.from({ length: 8 }, (_, k) => (
+                <span key={k} className="esqueleto" style={{ width: k % 2 ? "75%" : "90%" }} />
+              ))}
+            </div>
+            <span className="pequeno fraco">Carregando publicação…</span>
+          </div>
+          <div className="pilha">
+            {[0, 1].map((k) => (
+              <div key={k} className="cartao" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
+                <span className="esqueleto" style={{ width: "40%" }} />
+                <span className="esqueleto" style={{ width: "100%", height: 30 }} />
+                <span className="esqueleto" style={{ width: "100%", height: 30 }} />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+
+  const botaoSalvar = nova ? "Criar publicação" : form.status === "PUBLISHED" ? "Salvar e publicar" : "Salvar rascunho";
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-4xl px-4 py-10 md:px-8">
-      <div className="glass-card rounded-3xl border border-slate-200 p-6">
-        <Link href="/blog" className="inline-flex items-center gap-2 text-sm font-semibold text-blue-600">
-          <ArrowLeft size={16} /> Voltar ao painel
-        </Link>
-        <h1 className="mt-3 text-3xl font-bold text-slate-900">
-          {isNewPost ? "Criar novo artigo" : "Editar artigo"}
-        </h1>
-      </div>
+    <div className="pagina pagina--larga">
+      <TopoPagina
+        titulo={tituloPagina}
+        trilha={trilha}
+        aoLado={nova ? <SalvoAuto estado={rascunho.estado} hora={rascunho.salvoEm?.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} /> : null}
+        acoes={
+          <>
+            <BotaoLink tipo="fantasma" href="/blog">
+              Cancelar
+            </BotaoLink>
+            <Botao icone={aba === "previa" ? "editar" : "olho"} onClick={() => setAba((a) => (a === "previa" ? "html" : "previa"))}>
+              {aba === "previa" ? "Ocultar prévia" : "Ver prévia"}
+            </Botao>
+            <Botao tipo="primario" icone={nova ? "adicionar" : "salvar"} ocupado={salvando} onClick={() => void salvar()}>
+              {salvando ? "Salvando…" : botaoSalvar}
+            </Botao>
+          </>
+        }
+      />
 
-      {error && (
-        <p className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700">{error}</p>
-      )}
-
-      <form onSubmit={submit} className="mt-6 space-y-6 rounded-3xl border border-slate-200 bg-white p-6">
-        <div className="grid gap-6 md:grid-cols-2">
-          <label className="space-y-2">
-            <span className="text-sm font-semibold text-slate-700">Título *</span>
-            <input
-              type="text"
-              required
-              value={form.title}
-              onChange={(event) => handleTitleChange(event.target.value)}
-              className={inputClass}
-              placeholder="Ex: Como organizar seus estudos"
-            />
-          </label>
-
-          <label className="space-y-2">
-            <span className="text-sm font-semibold text-slate-700">Slug (URL amigável) *</span>
-            <input
-              type="text"
-              required
-              value={form.slug}
-              onChange={(event) => setForm({ ...form, slug: event.target.value })}
-              className={inputClass}
-              placeholder="como-organizar-seus-estudos"
-            />
-          </label>
-
-          <label className="space-y-2">
-            <span className="text-sm font-semibold text-slate-700">Status</span>
-            <select
-              value={form.status}
-              onChange={(event) => setForm({ ...form, status: event.target.value as BlogPostForm["status"] })}
-              className={inputClass}
-            >
-              <option value="DRAFT">Rascunho (privado)</option>
-              <option value="PUBLISHED">Publicado (público)</option>
-            </select>
-          </label>
-
-          <label className="space-y-2">
-            <span className="text-sm font-semibold text-slate-700">Autor</span>
-            <input
-              type="text"
-              value={form.authorName}
-              onChange={(event) => setForm({ ...form, authorName: event.target.value })}
-              className={inputClass}
-              placeholder="Ex: Coordenadoria de Comunicação"
-            />
-          </label>
-
-          <label className="space-y-2 md:col-span-2">
-            <span className="text-sm font-semibold text-slate-700">Resumo *</span>
-            <textarea
-              required
-              rows={2}
-              value={form.excerpt}
-              onChange={(event) => setForm({ ...form, excerpt: event.target.value })}
-              className={`${inputClass} resize-none`}
-              placeholder="Resumo curto exibido no card do artigo"
-            />
-          </label>
-
-          <label className="space-y-2 md:col-span-2">
-            <span className="text-sm font-semibold text-slate-700">URL da imagem de capa</span>
-            <span className="flex gap-2">
-              <span className="flex items-center justify-center rounded-xl border border-slate-200 bg-slate-100 px-3 text-slate-500">
-                <ImageIcon size={18} />
-              </span>
-              <input
-                type="url"
-                value={form.coverImage}
-                onChange={(event) => setForm({ ...form, coverImage: event.target.value })}
-                className={inputClass}
-                placeholder="https://exemplo.com/imagem.jpg"
-              />
-            </span>
-          </label>
-
-          <label className="space-y-2 md:col-span-2">
-            <span className="text-sm font-semibold text-slate-700">Tags (separadas por vírgula)</span>
-            <input
-              type="text"
-              value={form.tags}
-              onChange={(event) => setForm({ ...form, tags: event.target.value })}
-              className={inputClass}
-              placeholder="Dicas, Eventos, Avisos"
-            />
-          </label>
-        </div>
-
-        <div className="space-y-2">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-sm font-semibold text-slate-700">Conteúdo (HTML) *</span>
-            <button
-              type="button"
-              onClick={() => setShowPreview((previous) => !previous)}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700"
-            >
-              <Eye size={14} /> {showPreview ? "Ocultar prévia" : "Ver prévia"}
-            </button>
-          </div>
-          <textarea
-            required
-            rows={16}
-            value={form.content}
-            onChange={(event) => setForm({ ...form, content: event.target.value })}
-            className={`${inputClass} font-mono text-sm`}
-            placeholder="<p>Escreva o artigo em HTML simples: &lt;p&gt;, &lt;h2&gt;, &lt;ul&gt;, &lt;strong&gt;, &lt;a&gt;...</p>"
+      {nova && rascunho.recuperado ? (
+        <div style={{ marginBottom: 16 }}>
+          <RascunhoRecuperado
+            quando={rascunho.recuperado.em.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+            sobre={rascunho.recuperado.dados.title || undefined}
+            aoContinuar={() => {
+              const d = rascunho.continuar();
+              if (d) setForm({ ...VAZIO, ...d });
+            }}
+            aoDescartar={rascunho.descartar}
           />
-          <p className="text-xs text-slate-500">
-            O conteúdo é publicado como HTML no site principal. Use marcações simples como
-            {" "}<code>&lt;p&gt;</code>, <code>&lt;h2&gt;</code>, <code>&lt;ul&gt;</code> e <code>&lt;a&gt;</code>.
-          </p>
         </div>
+      ) : null}
 
-        {showPreview && (
-          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
-            <p className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">Prévia</p>
-            <div
-              className="prose max-w-none text-slate-800"
-              // Conteúdo escrito por administradores autenticados do DADG.
-              dangerouslySetInnerHTML={{ __html: previewHtml }}
-            />
+      <div className="colunas" style={{ ["--lado" as string]: "320px" }}>
+        <div className="pilha">
+          {erro?.geral && (erro.codigo || !erro.campo) ? (
+            <div className="aviso aviso--perigo" role="alert">
+              <Icone nome="alerta" />
+              <div>
+                <strong>Não foi possível salvar a publicação.</strong> {erro.geral}
+                {erro.codigo ? (
+                  <div>
+                    <CodigoErro codigo={erro.codigo} />
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+          <Entrada className="titulo-post" aria-label="Título" value={form.title} erro={erro?.campo === "title"} placeholder="Título da publicação" onChange={(e) => mudarTitulo(e.target.value)} />
+          <Campo rotulo="Resumo" ajuda="Aparece na lista do blog e quando o link é compartilhado." erro={erro?.campo === "excerpt" ? erro.geral : undefined}>
+            <AreaTexto rows={2} className={erro?.campo === "excerpt" ? "entrada--erro" : ""} value={form.excerpt} placeholder="Duas frases sobre o texto" onChange={(e) => mudar({ excerpt: e.target.value })} />
+          </Campo>
+          <div className={`cartao${erro?.campo === "content" ? " cartao--erro" : ""}`}>
+            <div className="linha barra-editor" style={{ padding: 6, borderBottom: "1px solid var(--borda)", gap: 2 }}>
+              {FERRAMENTAS.map((f) => (
+                <button key={f.rotulo} type="button" className="botao botao--fantasma botao--pequeno" title={f.rotulo} disabled={aba === "previa"} onClick={() => inserir(f)}>
+                  {f.icone ? <Icone nome={f.icone} tam={16} /> : f.marca === "I" ? <i>I</i> : <b>{f.marca}</b>}
+                  <span className="sr">{f.rotulo}</span>
+                </button>
+              ))}
+              <span className="cresce" />
+              <Segmentado<"html" | "previa">
+                itens={[
+                  { valor: "html", rotulo: "HTML" },
+                  { valor: "previa", rotulo: "Prévia" },
+                ]}
+                valor={aba}
+                aoMudar={setAba}
+              />
+            </div>
+            {aba === "html" ? (
+              <textarea
+                ref={texto}
+                aria-label="Conteúdo (HTML)"
+                className="area-texto mono editor-html"
+                rows={18}
+                value={form.content}
+                onChange={(e) => mudar({ content: e.target.value })}
+                placeholder="<p>Escreva o artigo em HTML simples: <h2>, <p>, <ul>, <strong>, <a>…</p>"
+              />
+            ) : form.content.trim() ? (
+              // Conteúdo escrito por administradores autenticados do DADG (o servidor limpa o HTML ao salvar).
+              <div className="previa-post" dangerouslySetInnerHTML={{ __html: form.content }} />
+            ) : (
+              <p className="fraco" style={{ padding: "20px 24px" }}>
+                Comece a escrever na aba HTML…
+              </p>
+            )}
+            <p className="pequeno fraco" style={{ padding: "8px 12px", borderTop: "1px solid var(--borda)" }}>
+              {erro?.campo === "content" ? (
+                <span style={{ color: "var(--perigo)" }}>{erro.geral} </span>
+              ) : null}
+              O conteúdo é publicado como HTML no site. Use marcações simples como &lt;p&gt;, &lt;h2&gt;, &lt;ul&gt; e &lt;a&gt;.
+            </p>
           </div>
-        )}
-
-        <div className="flex justify-end gap-3 border-t border-slate-200 pt-5">
-          <Link href="/blog" className="rounded-xl px-5 py-2.5 text-sm font-semibold text-slate-700">
-            Cancelar
-          </Link>
-          <button
-            type="submit"
-            disabled={isSaving}
-            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-          >
-            {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save size={18} />}
-            {isNewPost ? "Criar artigo" : "Salvar alterações"}
-          </button>
         </div>
-      </form>
-    </main>
+
+        <div className="pilha fixo-topo">
+          <Cartao titulo="Publicação">
+            <div className="pilha">
+              <Campo rotulo="Situação" ajuda={form.status === "DRAFT" ? "Rascunho fica privado: não aparece no site." : "Publicada aparece para todos no site."}>
+                <Segmentado<Form["status"]>
+                  itens={[
+                    { valor: "DRAFT", rotulo: "Rascunho" },
+                    { valor: "PUBLISHED", rotulo: "Publicada" },
+                  ]}
+                  valor={form.status}
+                  aoMudar={(v) => mudar({ status: v })}
+                />
+              </Campo>
+              <Campo rotulo="Endereço" ajuda={nova && erro?.campo !== "slug" ? "Sai do título; dá para trocar." : undefined} erro={erro?.campo === "slug" ? <>{erro.geral} {erro.codigo ? <span className="codigo-campo">{erro.codigo}</span> : null}</> : undefined}>
+                <div className="entrada-prefixo">
+                  <span>/blog/</span>
+                  <Entrada className="mono" value={form.slug} erro={erro?.campo === "slug"} placeholder="sai-do-titulo" onChange={(e) => mudar({ slug: e.target.value })} />
+                </div>
+              </Campo>
+              <Campo rotulo="Autor" opcional>
+                <Entrada value={form.authorName} placeholder="Ex.: Gabriel Ramalho" onChange={(e) => mudar({ authorName: e.target.value })} />
+              </Campo>
+              <Campo rotulo="Tags" opcional>
+                <Entrada value={form.tags} placeholder="Separe por vírgula" onChange={(e) => mudar({ tags: e.target.value })} />
+              </Campo>
+            </div>
+          </Cartao>
+          <Cartao titulo="Capa">
+            <div className="pilha">
+              {form.coverImage.trim() ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={form.coverImage.trim()} alt="Prévia da capa" style={{ width: "100%", aspectRatio: "16 / 9", objectFit: "cover", borderRadius: 6, border: "1px solid var(--borda)" }} />
+              ) : (
+                <div style={{ aspectRatio: "16 / 9", borderRadius: 6, border: "1px dashed var(--borda-forte)", display: "grid", placeItems: "center", color: "var(--texto-3)", fontSize: 13 }}>
+                  <Icone nome="imagem" tam={24} />
+                </div>
+              )}
+              <Campo rotulo="Ou cole o endereço da imagem" ajuda="JPG, PNG ou WebP.">
+                <Entrada className="mono" type="url" value={form.coverImage} placeholder="https://" onChange={(e) => mudar({ coverImage: e.target.value })} />
+              </Campo>
+            </div>
+          </Cartao>
+          {info ? (
+            <Cartao titulo="No site">
+              <span className="interacoes" title="Curtidas e comentários">
+                <Icone nome="curtir" tam={16} />
+                {numBR(info.likesCount)}
+                <Icone nome="comentario" tam={16} />
+                {numBR(info.commentsCount)}
+              </span>
+              <p className="pequeno fraco" style={{ marginTop: 8 }}>
+                Criada em {dataBR(info.createdAt)}
+                {info.updatedAt ? ` · atualizada em ${dataBR(info.updatedAt)}` : ""}
+              </p>
+            </Cartao>
+          ) : null}
+        </div>
+      </div>
+    </div>
   );
 }

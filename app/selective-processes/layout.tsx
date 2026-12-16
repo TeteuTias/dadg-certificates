@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import "./clam-admin.css";
 
+// A casca v2 (AppShell) já envolve a página; o fundo escuro do v1 (clam-admin.css) saiu.
 export default function SelectiveProcessesLayout({ children }: { children: ReactNode }) {
-  return <div className="clam-admin-area">{children}</div>;
+  return <>{children}</>;
 }

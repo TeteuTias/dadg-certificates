@@ -1,489 +1,647 @@
 "use client";
+// CLAM: gerenciar um processo seletivo em abas (Visão geral, Ligas e provas, Preços, Ferramentas; Relatórios é outra rota).
+// Mesmas rotas do v1: GET/PUT .../selection-processes/[id], GET/POST .../exams, PUT/DELETE .../exams/[examId],
+// GET /api/v1/leagues (catálogo) e POST /api/admin/selective-processes/payments/[sessionId]/reconcile.
+// Remover liga continua o DELETE do v1: tira a liga da inscrição de quem escolheu e devolve o crédito (não é lixeira).
 
-import { useCallback, useEffect, useState } from "react";
-import Link from 'next/link';
+import { Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
+import { useParams, useSearchParams } from "next/navigation";
+import { Aviso, Botao, BotaoLink, Busca, Campo, Cartao, Confirmar, Dialogo, Entrada, Numeros, Segmentado, Selecao, Tabela, TopoPagina, numBR } from "@/components/v2/ui";
+import { ErroCarregar, Esqueleto, NaoEncontrado, Vazio } from "@/components/v2/estados";
+import { useToast } from "@/components/v2/toasts";
+import { erroDe } from "@/lib/v2/api";
 import { toLocalDateTime } from "@/lib/selective-processes/domain";
-import * as LucideIcons from "lucide-react";
-import PricingTiersPanel from "./PricingTiersPanel";
+import PricingTiersPanel, { ResumoPrecos } from "./PricingTiersPanel";
+import { AbasClam, ErroCampo, ErroFaixa, EtiquetaSituacao, clamApi, dataHora, erroCru, periodoProva, tituloProcesso, type AbaClam, type Processo } from "../clam-comum";
+import "../clam.css";
 
-const { ArrowLeft, BarChart3, Loader2, RefreshCw, Save, Search, Trash2, Pencil } = LucideIcons;
-
-type SelectionProcess = {
-  id: string;
-  title?: string;
-  registrationStartDate: string | Date;
-  registrationEndDate: string | Date;
-  maxExamsPerApplication: number;
-  maxCapacity: number;
-  paidCount?: number;
-  remainingCapacity?: number;
-};
-
-
-type Exam = {
-  id: string;
-  name: string;
-  acronym?: string;
-  academicLeagueId?: string;
-  examStartDate: string | Date;
-  examEndDate: string | Date;
-};
-
+type Exam = { id: string; name: string; acronym?: string; academicLeagueId?: string; examStartDate: string | Date; examEndDate: string | Date };
 type AcademicLeague = { _id: string; name: string; acronym: string; type: "clinic" | "basic" };
+type FormLiga = { source: "catalog" | "custom"; academicLeagueId: string; name: string; acronym: string; examStartDate: string; examEndDate: string };
+type ErroLiga = { geral?: { titulo: string; msg: string; codigo: string }; liga?: [string, string]; sigla?: [string, string]; fim?: [string, string] } | null;
 
-
-type Feedback = { type: "success" | "error"; text: string } | null;
-const EMPTY_EXAM_FORM = { source: "catalog" as "catalog" | "custom", academicLeagueId: "", name: "", acronym: "", examStartDate: "", examEndDate: "" };
-const ADMIN_ERRORS: Record<string, string> = {
-  DUPLICATE_EXAM: "Esta liga ou sigla já foi adicionada ao processo.",
-  INVALID_ACADEMIC_LEAGUE: "A liga selecionada não possui dados válidos no catálogo oficial.",
-  ACADEMIC_LEAGUE_NOT_FOUND: "A liga selecionada não existe mais no catálogo oficial.",
-  INVALID_EXAM_ACRONYM: "Use uma sigla de até 30 caracteres, com letras, números, hífen ou sublinhado.",
-  INVALID_EXAM: "Confira a liga e o período da prova. O fim deve ocorrer depois do início.",
-  INVALID_PROCESS: "Confira o título, o período e os limites do processo.",
-  CAPACITY_BELOW_ALLOCATED: "A capacidade não pode ser menor que o total de vagas já ocupadas ou reservadas.",
+const EMPTY_EXAM_FORM: FormLiga = { source: "catalog", academicLeagueId: "", name: "", acronym: "", examStartDate: "", examEndDate: "" };
+const BASE = "/api/admin/selective-processes/selection-processes";
+const ABAS: Record<string, AbaClam> = { ligas: "Ligas e provas", precos: "Preços", ferramentas: "Ferramentas" };
+const VEREDITO: Record<string, [string, string]> = {
+  PAID: ["Pagamento confirmado e inscrição atualizada.", "O candidato passa a constar como pago."],
+  PENDING: ["Sem mudança: o pagamento continua pendente na operadora.", "Se a cobrança já venceu, a reserva foi liberada."],
+  CANCELLED: ["A cobrança expirou na operadora.", "A reserva da vaga foi liberada."],
+  EXPIRED: ["A cobrança expirou na operadora.", "A reserva da vaga foi liberada."],
+  REVERSED: ["Pagamento estornado na operadora.", "Confira a inscrição do candidato."],
+  REVIEW_REQUIRED: ["O pagamento precisa de revisão manual.", "Confira a cobrança na operadora antes de mudar a inscrição."],
 };
-const adminError = (value: unknown, fallback: string) => typeof value === "string" ? ADMIN_ERRORS[value] || value : fallback;
 
-export default function SelectionProcessDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const [process, setProcess] = useState<SelectionProcess | null>(null);
+export default function Pagina() {
+  return (
+    <Suspense
+      fallback={
+        <div className="pagina">
+          <Esqueleto texto="Carregando processo…" />
+        </div>
+      }
+    >
+      <SelectionProcessDetail />
+    </Suspense>
+  );
+}
+
+function SelectionProcessDetail() {
+  const { id } = useParams<{ id: string }>();
+  const aba = ABAS[useSearchParams().get("aba") || ""] || "Visão geral";
+  const toast = useToast();
+
+  const [process, setProcess] = useState<Processo | null>(null);
   const [processForm, setProcessForm] = useState({ title: "", registrationStartDate: "", registrationEndDate: "", maxExamsPerApplication: "", maxCapacity: "" });
   const [loading, setLoading] = useState(true);
-  const [feedback, setFeedback] = useState<Feedback>(null);
-
-  const [paymentSessionId, setPaymentSessionId] = useState("");
+  const [erroCarregar, setErroCarregar] = useState<{ msg: string; codigo: string | null; naoAchou?: boolean } | null>(null);
+  const [salvandoProc, setSalvandoProc] = useState(false);
+  const [erroProc, setErroProc] = useState<{ campo?: "datas" | "capacidade"; geral?: boolean; msg: string; codigo: string } | null>(null);
 
   const [exams, setExams] = useState<Exam[]>([]);
-  const [catalog, setCatalog] = useState<AcademicLeague[]>([]);
-  const [catalogSearch, setCatalogSearch] = useState("");
   const [examsLoading, setExamsLoading] = useState(false);
+  const [examsErro, setExamsErro] = useState<{ msg: string; codigo: string | null } | null>(null);
+  const [catalog, setCatalog] = useState<AcademicLeague[]>([]);
+  const [catalogErro, setCatalogErro] = useState(false);
+  const [catalogSearch, setCatalogSearch] = useState("");
+  const [examForm, setExamForm] = useState<FormLiga>(EMPTY_EXAM_FORM);
+  const [erroNovo, setErroNovo] = useState<ErroLiga>(null);
+  const [editingExam, setEditingExam] = useState<Exam | null>(null);
+  const [editForm, setEditForm] = useState<FormLiga>(EMPTY_EXAM_FORM);
+  const [erroEdicao, setErroEdicao] = useState<ErroLiga>(null);
   const [savingExam, setSavingExam] = useState(false);
-
-  const [examForm, setExamForm] = useState(EMPTY_EXAM_FORM);
-
-  const [editingExamId, setEditingExamId] = useState<string | null>(null);
-
   const [confirmDeleteExam, setConfirmDeleteExam] = useState<Exam | null>(null);
+  const [removendo, setRemovendo] = useState(false);
+
+  const [paymentSessionId, setPaymentSessionId] = useState("");
+  const [reconciling, setReconciling] = useState(false);
+  const [resultado, setResultado] = useState<{ ok: true; sessao: string; veredito: string } | { ok: false; sessao: string; msg: string; codigo: string | null } | null>(null);
+
+  // aoFechar estável: o Dialogo refaz o foco quando a função muda
+  const fecharEdicao = useCallback(() => !savingExam && setEditingExam(null), [savingExam]);
+  const fecharRemover = useCallback(() => !removendo && setConfirmDeleteExam(null), [removendo]);
 
   const loadExams = useCallback(async (pId: string) => {
     setExamsLoading(true);
+    setExamsErro(null);
     try {
-      const res = await fetch(
-        `/api/admin/selective-processes/selection-processes/${pId}/exams`,
-        { cache: "no-store" }
-      );
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.error || "Falha ao carregar exames.");
-      setExams(Array.isArray(data?.data) ? data.data : []);
+      const d = await clamApi<{ data?: Exam[] }>(`${BASE}/${pId}/exams`, {}, ["Falha ao carregar exames.", "DADG-CLM-105"]);
+      setExams(Array.isArray(d.data) ? d.data : []);
+    } catch (e) {
+      const ea = erroDe(e);
+      setExamsErro({ msg: ea.mensagem, codigo: ea.codigo });
     } finally {
       setExamsLoading(false);
     }
   }, []);
 
-  const load = useCallback(async (pId: string) => {
-    setFeedback(null);
-    setLoading(true);
-    try {
-      const res = await fetch(`/api/admin/selective-processes/selection-processes/${pId}`, {
-        cache: "no-store",
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.error || "Falha ao carregar processo.");
-      const loaded = data?.data as SelectionProcess | null;
-      setProcess(loaded);
-      if (loaded) setProcessForm({
-        title: loaded.title?.trim() || `Processo seletivo CLAM ${new Date(loaded.registrationStartDate).getFullYear()}`,
-        registrationStartDate: toLocalDateTime(loaded.registrationStartDate),
-        registrationEndDate: toLocalDateTime(loaded.registrationEndDate),
-        maxExamsPerApplication: String(loaded.maxExamsPerApplication),
-        maxCapacity: String(loaded.maxCapacity),
-      });
-
-      await loadExams(pId);
-    } catch (e) {
-      setFeedback({ type: "error", text: e instanceof Error ? e.message : "Falha ao carregar" });
-    } finally {
-      setLoading(false);
-    }
-  }, [loadExams]);
-
-  useEffect(() => {
-    let mounted = true;
-    (async () => {
+  const load = useCallback(
+    async (pId: string, silencioso = false) => {
+      if (!silencioso) setLoading(true);
+      setErroCarregar(null);
       try {
-        const p = await params;
-        if (!mounted) return;
-        await load(p.id);
+        const d = await clamApi<{ data?: Processo | null }>(`${BASE}/${pId}`, {}, ["Falha ao carregar processo.", "DADG-CLM-103"]);
+        const loaded = d.data || null;
+        setProcess(loaded);
+        if (loaded) {
+          setProcessForm({
+            title: tituloProcesso(loaded),
+            registrationStartDate: toLocalDateTime(loaded.registrationStartDate),
+            registrationEndDate: toLocalDateTime(loaded.registrationEndDate),
+            maxExamsPerApplication: String(loaded.maxExamsPerApplication),
+            maxCapacity: String(loaded.maxCapacity),
+          });
+          await loadExams(pId);
+        } else setErroCarregar({ msg: "Processo não encontrado", codigo: "DADG-CLM-028", naoAchou: true });
+      } catch (e) {
+        const ea = erroDe(e);
+        setErroCarregar({ msg: ea.mensagem, codigo: ea.codigo, naoAchou: ea.status === 404 || erroCru(e) === "INVALID_ID" });
       } finally {
-        // no-op
+        setLoading(false);
       }
-    })();
-    return () => {
-      mounted = false;
-    };
-  }, [params, load]);
+    },
+    [loadExams],
+  );
 
   useEffect(() => {
+    if (id) void load(id);
+  }, [id, load]);
+
+  const carregarCatalogo = useCallback(() => {
+    setCatalogErro(false);
     fetch("/api/v1/leagues", { cache: "no-store" })
       .then(async (response) => {
         const body = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error("Não foi possível carregar o catálogo de ligas.");
         setCatalog(Array.isArray(body?.data) ? body.data : []);
       })
-      .catch((error) => setFeedback({ type: "error", text: error instanceof Error ? error.message : "Falha ao carregar o catálogo." }));
+      .catch(() => setCatalogErro(true));
   }, []);
+  useEffect(() => {
+    carregarCatalogo();
+  }, [carregarCatalogo]);
 
+  // ---------- dados do processo ----------
+  const salvarProcesso = async () => {
+    if (!process) return;
+    setErroProc(null);
+    if (!processForm.registrationStartDate || !processForm.registrationEndDate) {
+      setErroProc({ campo: "datas", msg: "Informe a abertura e o encerramento das inscrições.", codigo: "DADG-CLM-003" });
+      return;
+    }
+    const payload = {
+      title: processForm.title.trim(),
+      registrationStartDate: new Date(processForm.registrationStartDate).toISOString(),
+      registrationEndDate: new Date(processForm.registrationEndDate).toISOString(),
+      maxExamsPerApplication: Number(processForm.maxExamsPerApplication),
+      maxCapacity: Number(processForm.maxCapacity),
+    };
+    if (
+      payload.title.length < 3 ||
+      !Number.isInteger(payload.maxExamsPerApplication) ||
+      payload.maxExamsPerApplication < 1 ||
+      payload.maxExamsPerApplication > 4 ||
+      !Number.isInteger(payload.maxCapacity) ||
+      payload.maxCapacity < 0 ||
+      new Date(payload.registrationEndDate) <= new Date(payload.registrationStartDate)
+    ) {
+      setErroProc({ geral: true, msg: "Confira o título, o período e os limites do processo.", codigo: "DADG-CLM-004" });
+      return;
+    }
+    setSalvandoProc(true);
+    try {
+      await clamApi(`${BASE}/${process.id}`, { method: "PUT", json: payload }, ["Não foi possível salvar o processo.", "DADG-CLM-104"]);
+      await load(process.id, true);
+      toast.ok("Configurações do processo salvas.", "As novas datas já valem no site da CLAM.");
+    } catch (e) {
+      const c = erroCru(e);
+      const ea = erroDe(e);
+      if (c === "CAPACITY_BELOW_ALLOCATED") setErroProc({ campo: "capacidade", msg: ea.mensagem, codigo: ea.codigo || "DADG-CLM-005" });
+      else if (c === "INVALID_PROCESS") setErroProc({ geral: true, msg: ea.mensagem, codigo: ea.codigo || "DADG-CLM-004" });
+      else toast.falhou("Não foi possível salvar o processo", e);
+    } finally {
+      setSalvandoProc(false);
+    }
+  };
+
+  // ---------- ligas ----------
+  const salvarLiga = async (form: FormLiga, editId: string | null, setErro: (e: ErroLiga) => void) => {
+    if (!process) return false;
+    setErro(null);
+    const dates = {
+      examStartDate: form.examStartDate ? new Date(form.examStartDate).toISOString() : null,
+      examEndDate: form.examEndDate ? new Date(form.examEndDate).toISOString() : null,
+    };
+    const payload =
+      form.source === "catalog"
+        ? { source: "catalog", academicLeagueId: form.academicLeagueId, ...dates }
+        : { source: "custom", name: form.name.trim(), acronym: form.acronym.trim().toUpperCase(), ...dates };
+    if (!payload.examStartDate || !payload.examEndDate || (form.source === "catalog" ? !form.academicLeagueId : !form.name.trim() || !form.acronym.trim())) {
+      setErro({ geral: { titulo: "Não deu para adicionar.", msg: "Selecione a liga ou informe nome e sigla, além do período da prova.", codigo: "DADG-CLM-006" } });
+      return false;
+    }
+    setSavingExam(true);
+    try {
+      if (editId) await clamApi(`${BASE}/${process.id}/exams/${editId}`, { method: "PUT", json: payload }, ["Falha ao editar liga.", "DADG-CLM-108"]);
+      else await clamApi(`${BASE}/${process.id}/exams`, { method: "POST", json: payload }, ["Falha ao criar liga.", "DADG-CLM-108"]);
+      await loadExams(process.id);
+      const nome = form.source === "catalog" ? catalog.find((l) => l._id === form.academicLeagueId)?.acronym || "A liga" : form.acronym.trim().toUpperCase();
+      toast.ok("Liga salva.", `${nome} ${editId ? "foi atualizada" : "entrou no processo"}, com prova em ${periodoProva(dates.examStartDate!, dates.examEndDate!)}.`);
+      return true;
+    } catch (e) {
+      const c = erroCru(e);
+      const ea = erroDe(e);
+      const par: [string, string] = [ea.mensagem, ea.codigo || "DADG-CLM-108"];
+      if (c === "INVALID_EXAM") setErro({ fim: par });
+      else if (c === "DUPLICATE_EXAM" || c === "INVALID_EXAM_ACRONYM") setErro(form.source === "custom" ? { sigla: par } : { liga: par });
+      else if (c === "ACADEMIC_LEAGUE_NOT_FOUND" || c === "INVALID_ACADEMIC_LEAGUE") setErro({ liga: par });
+      else toast.falhou(editId ? "Falha ao editar liga" : "Falha ao criar liga", e);
+      return false;
+    } finally {
+      setSavingExam(false);
+    }
+  };
+
+  const abrirEdicao = (ex: Exam) => {
+    setErroEdicao(null);
+    setEditingExam(ex);
+    setEditForm({
+      source: ex.academicLeagueId ? "catalog" : "custom",
+      academicLeagueId: ex.academicLeagueId || "",
+      name: ex.name,
+      acronym: ex.acronym || "",
+      examStartDate: toLocalDateTime(ex.examStartDate),
+      examEndDate: toLocalDateTime(ex.examEndDate),
+    });
+  };
+
+  const removerLiga = async () => {
+    if (!process || !confirmDeleteExam) return;
+    const ex = confirmDeleteExam;
+    setRemovendo(true);
+    try {
+      await clamApi(`${BASE}/${process.id}/exams/${ex.id}`, { method: "DELETE" }, ["Falha ao apagar liga.", "DADG-CLM-107"]);
+      setConfirmDeleteExam(null);
+      if (editingExam?.id === ex.id) setEditingExam(null);
+      await loadExams(process.id);
+      toast.ok("Liga apagada", `${ex.acronym || ex.name} saiu do processo.`);
+    } catch (e) {
+      setConfirmDeleteExam(null);
+      toast.falhou("Falha ao apagar liga", e, { rotulo: "Tentar de novo", aoClicar: () => setConfirmDeleteExam(ex) });
+    } finally {
+      setRemovendo(false);
+    }
+  };
+
+  // ---------- reconciliar ----------
+  const reconciliar = async () => {
+    if (!process || !paymentSessionId.trim()) return;
+    const sessao = paymentSessionId.trim();
+    setReconciling(true);
+    setResultado(null);
+    try {
+      const d = await clamApi<{ data?: { verdict?: string } }>(`/api/admin/selective-processes/payments/${encodeURIComponent(sessao)}/reconcile`, { method: "POST" }, ["Falha ao consultar pagamento.", "DADG-CLM-111"]);
+      setResultado({ ok: true, sessao, veredito: String(d.data?.verdict || "") });
+      await load(process.id, true);
+      toast.ok("Pagamento consultado e situação reconciliada.");
+    } catch (e) {
+      const ea = erroDe(e);
+      setResultado({ ok: false, sessao, msg: ea.mensagem, codigo: ea.codigo });
+    } finally {
+      setReconciling(false);
+    }
+  };
+
+  // ---------- tela ----------
   const paidCount = process?.paidCount ?? 0;
   const remainingCapacity = process?.remainingCapacity ?? Math.max((process?.maxCapacity ?? 0) - paidCount, 0);
+  const ocupadas = paidCount + (process?.reservedCount ?? 0);
+  const titulo = process ? tituloProcesso(process) : "Processo seletivo";
+
+  if (loading && !process)
+    return (
+      <div className="pagina">
+        <TopoPagina titulo="Processo seletivo" trilha={[["Painel", "/"], ["CLAM", "/selective-processes"], ["Processo"]]} semLinha />
+        {id ? <AbasClam id={id} ativa={aba} /> : null}
+        <Esqueleto texto="Carregando processo…" numeros={aba === "Visão geral" ? 4 : 0} />
+      </div>
+    );
+  if (erroCarregar && !process)
+    return (
+      <div className="pagina">
+        <TopoPagina titulo="Processo seletivo" trilha={[["Painel", "/"], ["CLAM", "/selective-processes"], ["Processo"]]} />
+        {erroCarregar.naoAchou ? (
+          <NaoEncontrado titulo="Processo não encontrado" texto="O link pode estar errado ou o processo foi excluído." voltar={["Voltar à CLAM", "/selective-processes"]} codigo="DADG-CLM-028" />
+        ) : (
+          <ErroCarregar titulo="Falha ao carregar processo" texto={`${erroCarregar.msg} Nada foi perdido.`} codigo={erroCarregar.codigo || "DADG-CLM-103"} aoTentar={() => void load(id)} />
+        )}
+      </div>
+    );
+  if (!process) return null;
+
   const visibleCatalog = catalog.filter((league) => `${league.acronym} ${league.name}`.toLocaleLowerCase("pt-BR").includes(catalogSearch.trim().toLocaleLowerCase("pt-BR")));
 
-  return (
-    <main className="clam-shell space-y-6">
-      <Link href="/selective-processes" className="clam-button w-fit"><ArrowLeft size={16} /> Voltar aos processos</Link>
-      <section className="clam-hero flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-        <div>
-          <p className="clam-kicker">Gestão da edição</p>
-          <h1 className="mt-2 text-3xl font-black text-white">{process?.title || (process ? `Processo seletivo CLAM ${new Date(process.registrationStartDate).getFullYear()}` : "Processo seletivo")}</h1>
-          <p className="clam-muted mt-2">Controle configurações, ligas, preços e operação.</p>
-        </div>
-        <div className="flex flex-wrap gap-2">{process?.id && <Link className="clam-button clam-button-primary" href={`/selective-processes/${process.id}/reports`}><BarChart3 size={16} /> Relatórios e correção</Link>}<button
-          type="button"
-          className="clam-button"
-          onClick={async () => {
-            if (!process?.id) return;
-            await load(process.id);
-          }}
-          disabled={loading}
-        >
-          <RefreshCw size={16} />
-          {loading ? "Carregando" : "Atualizar"}
-        </button></div>
-      </section>
+  const camposLiga = (form: FormLiga, setForm: (f: (x: FormLiga) => FormLiga) => void, erro: ErroLiga, comBusca: boolean): ReactNode => (
+    <>
+      <Segmentado
+        itens={[
+          { valor: "catalog", rotulo: "Catálogo oficial" },
+          { valor: "custom", rotulo: "Liga avulsa" },
+        ]}
+        valor={form.source}
+        aoMudar={(v) => setForm((f) => (v === "catalog" ? { ...f, source: "catalog", name: "", acronym: "" } : { ...f, source: "custom", academicLeagueId: "" }))}
+      />
+      {form.source === "catalog" ? (
+        <>
+          {comBusca ? (
+            <Campo rotulo="Buscar no catálogo">
+              <Busca valor={catalogSearch} aoMudar={setCatalogSearch} ph="Nome ou sigla, ex.: LACOR" rotulo="Buscar por nome ou sigla" />
+            </Campo>
+          ) : null}
+          <Campo rotulo="Liga" ajuda={catalogErro ? "Use Liga avulsa enquanto o catálogo não carrega." : undefined} erro={erro?.liga ? <ErroCampo msg={erro.liga[0]} c={erro.liga[1]} /> : undefined}>
+            <Selecao value={form.academicLeagueId} onChange={(e) => setForm((f) => ({ ...f, academicLeagueId: e.target.value }))} aria-invalid={!!erro?.liga || undefined}>
+              <option value="">{catalogErro ? "Catálogo indisponível" : "Selecione uma liga"}</option>
+              {(comBusca ? visibleCatalog : catalog).map((league) => (
+                <option key={league._id} value={league._id}>
+                  {league.acronym} · {league.name}
+                </option>
+              ))}
+            </Selecao>
+          </Campo>
+        </>
+      ) : (
+        <>
+          <Campo rotulo="Nome completo">
+            <Entrada value={form.name} placeholder="Ex.: Liga Acadêmica de Cardiologia" onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
+          </Campo>
+          <Campo rotulo="Sigla" ajuda="Até 30 letras, números, hífen ou sublinhado. Não pode repetir no processo." erro={erro?.sigla ? <ErroCampo msg={erro.sigla[0]} c={erro.sigla[1]} /> : undefined}>
+            <Entrada className="mono" maxLength={30} value={form.acronym} placeholder="Ex.: LACOR" erro={!!erro?.sigla} onChange={(e) => setForm((f) => ({ ...f, acronym: e.target.value.toUpperCase() }))} />
+          </Campo>
+        </>
+      )}
+      <div className="grade-campos">
+        <Campo rotulo="Início da prova">
+          <Entrada type="datetime-local" className="num" value={form.examStartDate} onChange={(e) => setForm((f) => ({ ...f, examStartDate: e.target.value }))} />
+        </Campo>
+        <Campo rotulo="Fim da prova" erro={erro?.fim ? <ErroCampo msg={erro.fim[0]} c={erro.fim[1]} /> : undefined}>
+          <Entrada type="datetime-local" className="num" value={form.examEndDate} erro={!!erro?.fim} onChange={(e) => setForm((f) => ({ ...f, examEndDate: e.target.value }))} />
+        </Campo>
+      </div>
+    </>
+  );
 
-      <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div className="clam-card">
-          <div className="clam-muted text-sm">Capacidade</div>
-          <div className="mt-1 text-2xl font-semibold text-white">{process?.maxCapacity ?? "—"}</div>
-        </div>
-        <div className="clam-card">
-          <div className="clam-muted text-sm">Pagamentos confirmados</div>
-          <div className="mt-1 text-2xl font-semibold text-white">{paidCount}</div>
-        </div>
-        <div className="clam-card">
-          <div className="clam-muted text-sm">Vagas restantes</div>
-          <div className="mt-1 text-2xl font-semibold text-white">{remainingCapacity}</div>
+  const cartaoAdicionar = (
+    <Cartao
+      titulo="Adicionar liga"
+      rodape={
+        <Botao
+          tipo="primario"
+          icone="adicionar"
+          ocupado={savingExam && !editingExam}
+          onClick={async () => {
+            if (await salvarLiga(examForm, null, setErroNovo)) setExamForm(EMPTY_EXAM_FORM);
+          }}
+        >
+          {savingExam && !editingExam ? "Salvando…" : "Adicionar ao processo"}
+        </Botao>
+      }
+    >
+      <div className="pilha">
+        {erroNovo?.geral ? <ErroFaixa titulo={erroNovo.geral.titulo} texto={erroNovo.geral.msg} codigo={erroNovo.geral.codigo} /> : null}
+        {catalogErro ? (
+          <ErroFaixa titulo="Não foi possível carregar o catálogo de ligas." codigo="DADG-CLM-106">
+            <div style={{ marginTop: 8 }}>
+              <Botao pequeno icone="atualizar" onClick={carregarCatalogo}>
+                Tentar de novo
+              </Botao>
+            </div>
+          </ErroFaixa>
+        ) : null}
+        {camposLiga(examForm, (f) => setExamForm(f), erroNovo, true)}
+      </div>
+    </Cartao>
+  );
+
+  const tabelaLigas = (lista: Exam[], resumo = false) => (
+    <Tabela<Exam>
+      colunas={[
+        { titulo: "Sigla", rotulo: "Sigla", celula: (ex) => (ex.acronym ? <span className="mono">{ex.acronym}</span> : <span className="mono clam-sem-sigla">SEM SIGLA · LEGADO</span>) },
+        {
+          titulo: "Liga",
+          celCls: "cel-titulo",
+          celula: (ex) => (
+            <>
+              <span className="principal">{ex.name}</span>
+              {resumo ? null : <span className="sub">{ex.academicLeagueId ? "Catálogo oficial" : ex.acronym ? "Liga avulsa" : "Cadastrada antes das siglas; edite para dar uma"}</span>}
+            </>
+          ),
+        },
+        { titulo: "Prova", rotulo: "Prova", celula: (ex) => <span className="num">{periodoProva(ex.examStartDate, ex.examEndDate)}</span> },
+        ...(resumo
+          ? []
+          : [
+              {
+                titulo: "",
+                cls: "col-acoes",
+                celCls: "col-acoes",
+                celula: (ex: Exam) => (
+                  <div className="linha">
+                    <Botao so pequeno tipo="fantasma" icone="editar" onClick={() => abrirEdicao(ex)}>
+                      {`Editar ${ex.acronym || "liga legado"}`}
+                    </Botao>
+                    <Botao so pequeno tipo="fantasma" icone="excluir" onClick={() => setConfirmDeleteExam(ex)}>
+                      {`Remover ${ex.acronym || "liga legado"}`}
+                    </Botao>
+                  </div>
+                ),
+              },
+            ])
+      ]}
+      linhas={lista}
+      chave={(ex) => ex.id}
+      rodape={resumo ? undefined : <span>{numBR(lista.length)} {lista.length === 1 ? "liga" : "ligas"} · remover liga com inscritos devolve o crédito aos candidatos</span>}
+    />
+  );
+
+  let conteudo: ReactNode;
+  if (aba === "Visão geral") {
+    const datasErro = erroProc?.campo === "datas" ? <ErroCampo msg={erroProc.msg} c={erroProc.codigo} /> : undefined;
+    conteudo = (
+      <div className="pilha pilha--6">
+        <Numeros
+          compacto
+          itens={[
+            { rotulo: "Capacidade", valor: numBR(process.maxCapacity ?? 0) },
+            { rotulo: "Pagamentos confirmados", valor: numBR(paidCount) },
+            { rotulo: "Vagas restantes", valor: numBR(remainingCapacity) },
+            { rotulo: "Ligas", valor: numBR(exams.length) },
+          ]}
+        />
+        {erroProc?.geral ? <ErroFaixa titulo="Não foi possível salvar." texto={erroProc.msg} codigo={erroProc.codigo} /> : null}
+        <div className="colunas colunas--meio">
+          <Cartao
+            titulo="Dados do processo"
+            rodape={
+              <Botao tipo="primario" icone="salvar" ocupado={salvandoProc} onClick={() => void salvarProcesso()}>
+                Salvar dados
+              </Botao>
+            }
+          >
+            <div className="pilha">
+              <Campo rotulo="Título">
+                <Entrada maxLength={120} value={processForm.title} onChange={(e) => setProcessForm({ ...processForm, title: e.target.value })} />
+              </Campo>
+              <div className="grade-campos">
+                <Campo rotulo="Abertura" erro={datasErro}>
+                  <Entrada type="datetime-local" className="num" erro={erroProc?.campo === "datas" && !processForm.registrationStartDate} value={processForm.registrationStartDate} onChange={(e) => setProcessForm({ ...processForm, registrationStartDate: e.target.value })} />
+                </Campo>
+                <Campo rotulo="Encerramento">
+                  <Entrada type="datetime-local" className="num" erro={erroProc?.campo === "datas" && !processForm.registrationEndDate} value={processForm.registrationEndDate} onChange={(e) => setProcessForm({ ...processForm, registrationEndDate: e.target.value })} />
+                </Campo>
+                <Campo rotulo="Ligas por candidato">
+                  <Selecao value={processForm.maxExamsPerApplication} onChange={(e) => setProcessForm({ ...processForm, maxExamsPerApplication: e.target.value })}>
+                    {[1, 2, 3, 4].map((n) => (
+                      <option key={n} value={n}>
+                        Até {n}
+                      </option>
+                    ))}
+                  </Selecao>
+                </Campo>
+                <Campo
+                  rotulo="Capacidade"
+                  ajuda={erroProc?.campo === "capacidade" ? undefined : `Não pode ser menor que ${numBR(ocupadas)} (vagas ocupadas ou reservadas).`}
+                  erro={erroProc?.campo === "capacidade" ? <ErroCampo msg={erroProc.msg} c={erroProc.codigo} /> : undefined}
+                >
+                  <Entrada type="number" min={0} step={1} className="num" erro={erroProc?.campo === "capacidade"} value={processForm.maxCapacity} onChange={(e) => setProcessForm({ ...processForm, maxCapacity: e.target.value })} />
+                </Campo>
+              </div>
+              <p className="pequeno fraco">
+                Hoje: {dataHora(process.registrationStartDate)} a {dataHora(process.registrationEndDate)}.
+              </p>
+            </div>
+          </Cartao>
+          <div className="pilha pilha--6">
+            <Cartao titulo="Ligas e provas" corpo="" acoes={<BotaoLink pequeno tipo="fantasma" href={`/selective-processes/${process.id}?aba=ligas`}>{exams.length ? `Ver as ${exams.length}` : "Adicionar"}</BotaoLink>}>
+              {examsErro ? (
+                <p className="pequeno fraco" style={{ padding: 16 }}>Não foi possível carregar as ligas.</p>
+              ) : exams.length ? (
+                tabelaLigas(exams.slice(0, 4), true)
+              ) : (
+                <p className="pequeno fraco" style={{ padding: 16 }}>Nenhuma liga foi adicionada a este processo.</p>
+              )}
+            </Cartao>
+            <ResumoPrecos selectionProcessId={process.id} />
+          </div>
         </div>
       </div>
-
-      {loading && (
-        <div className="mt-6 flex items-center gap-3 text-sm text-muted-foreground">
-          <Loader2 className="animate-spin" size={16} />
-          Carregando...
-        </div>
-      )}
-
-      {!loading && feedback && (
-        <div role="status" className={`clam-feedback ${feedback.type === "success" ? "clam-feedback-success" : "clam-feedback-error"}`}>
-          {feedback.text}
-        </div>
-      )}
-
-      {!loading && process && (
-        <section className="clam-panel">
-          <div><p className="clam-kicker">Configuração</p><h2 className="mt-2 text-xl font-bold text-white">Dados do processo</h2></div>
-          <div className="mt-5 grid gap-4 md:grid-cols-2">
-            <label className="clam-label md:col-span-2">Título<input className="clam-input" maxLength={120} value={processForm.title} onChange={(event) => setProcessForm({ ...processForm, title: event.target.value })} /></label>
-            <label className="clam-label">Abertura das inscrições<input className="clam-input" type="datetime-local" value={processForm.registrationStartDate} onChange={(event) => setProcessForm({ ...processForm, registrationStartDate: event.target.value })} /></label>
-            <label className="clam-label">Encerramento das inscrições<input className="clam-input" type="datetime-local" value={processForm.registrationEndDate} onChange={(event) => setProcessForm({ ...processForm, registrationEndDate: event.target.value })} /></label>
-            <label className="clam-label">Máximo de ligas por candidato<input className="clam-input" type="number" min={1} max={4} step={1} value={processForm.maxExamsPerApplication} onChange={(event) => setProcessForm({ ...processForm, maxExamsPerApplication: event.target.value })} /></label>
-            <label className="clam-label">Capacidade de inscrições<input className="clam-input" type="number" min={0} step={1} value={processForm.maxCapacity} onChange={(event) => setProcessForm({ ...processForm, maxCapacity: event.target.value })} /></label>
-          </div>
-          <button className="clam-button clam-button-primary mt-5" type="button" onClick={async () => {
-            if (!processForm.registrationStartDate || !processForm.registrationEndDate) { setFeedback({ type: "error", text: "Informe a abertura e o encerramento das inscrições." }); return; }
-            const payload = { title: processForm.title.trim(), registrationStartDate: new Date(processForm.registrationStartDate).toISOString(), registrationEndDate: new Date(processForm.registrationEndDate).toISOString(), maxExamsPerApplication: Number(processForm.maxExamsPerApplication), maxCapacity: Number(processForm.maxCapacity) };
-            if (payload.title.length < 3 || !Number.isInteger(payload.maxExamsPerApplication) || payload.maxExamsPerApplication < 1 || payload.maxExamsPerApplication > 4 || !Number.isInteger(payload.maxCapacity) || payload.maxCapacity < 0 || new Date(payload.registrationEndDate) <= new Date(payload.registrationStartDate)) { setFeedback({ type: "error", text: "Confira o título, o período e os limites do processo." }); return; }
-            setLoading(true); setFeedback(null);
-            try { const response = await fetch(`/api/admin/selective-processes/selection-processes/${process.id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }); const body = await response.json().catch(() => ({})); if (!response.ok) throw new Error(adminError(body?.error, "Não foi possível salvar o processo.")); await load(process.id); setFeedback({ type: "success", text: "Configurações do processo salvas." }); }
-            catch (error) { setFeedback({ type: "error", text: error instanceof Error ? error.message : "Falha ao salvar." }); }
-            finally { setLoading(false); }
-          }}><Save size={16} /> Salvar configurações</button>
-        </section>
-      )}
-
-      {!loading && process && (
-        <details className="clam-panel">
-          <summary className="cursor-pointer font-semibold text-white">Ferramenta de suporte: reconciliar pagamento</summary>
-          <label className="mt-3 block text-sm">ID da sessão de pagamento
-            <input value={paymentSessionId} onChange={e => setPaymentSessionId(e.target.value)}
-              className="clam-input mt-2" />
-          </label>
-          <button type="button" disabled={!paymentSessionId || loading} className="clam-button clam-button-primary mt-4"
-            onClick={async () => {
-              setLoading(true);
-              try {
-                const res = await fetch(`/api/admin/selective-processes/payments/${paymentSessionId}/reconcile`, { method: 'POST' });
-                const data = await res.json();
-                if (!res.ok) throw new Error(data.error || 'Falha ao consultar pagamento.');
-                await load(process.id);
-                setFeedback({ type: 'success', text: 'Pagamento consultado e situação reconciliada.' });
-              } catch (error) { setFeedback({ type: 'error', text: error instanceof Error ? error.message : 'Falha ao reconciliar.' }); }
-              finally { setLoading(false); }
-            }}>Consultar e reconciliar</button>
-        </details>
-      )}
-
-      {!loading && process && (
-        <section className="clam-panel">
-          <p className="clam-kicker">Opções do candidato</p>
-          <h2 className="mt-2 text-xl font-bold text-white">Ligas e provas</h2>
-          <p className="clam-muted mt-1 text-sm">Escolha uma liga do catálogo oficial ou cadastre uma opção excepcional para esta edição.</p>
-
-          <div className="mt-4">
-            {examsLoading ? (
-              <div className="clam-muted flex items-center gap-2 text-sm">
-                <Loader2 size={16} className="animate-spin" /> Carregando ligas...
-              </div>
-            ) : (
-              <div className="grid gap-3">
-                {(exams ?? []).length === 0 ? (
-                  <div className="clam-feedback clam-feedback-warning">Nenhuma liga foi adicionada a este processo.</div>
-                ) : (
-                  (exams ?? []).map((ex) => (
-                    <div key={ex.id} className="clam-card">
-                      <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
-                        <div>
-                          <div className="text-xs font-black tracking-widest text-blue-300">{ex.acronym || "SEM SIGLA · LEGADO"}</div>
-                          <div className="mt-1 text-sm font-semibold text-white">{ex.name}</div>
-                          <div className="mt-2 text-xs">
-                            <div className="clam-muted">Início</div>
-                            <div>{new Date(ex.examStartDate).toLocaleString()}</div>
-                          </div>
-                          <div className="mt-2 text-xs">
-                            <div className="clam-muted">Fim</div>
-                            <div>{new Date(ex.examEndDate).toLocaleString()}</div>
-                          </div>
-                        </div>
-
-                        <div className="mt-3 flex items-center gap-2 md:mt-0">
-                          <button
-                            type="button"
-                            className="clam-button"
-                            onClick={() => {
-                              setEditingExamId(ex.id);
-                              const start = ex.examStartDate instanceof Date ? ex.examStartDate : new Date(ex.examStartDate);
-                              const end = ex.examEndDate instanceof Date ? ex.examEndDate : new Date(ex.examEndDate);
-                              setExamForm({
-                                source: ex.academicLeagueId ? "catalog" : "custom",
-                                academicLeagueId: ex.academicLeagueId || "",
-                                name: ex.name,
-                                acronym: ex.acronym || "",
-                                examStartDate: toLocalDateTime(start),
-                                examEndDate: toLocalDateTime(end),
-                              });
-                            }}
-                          >
-                            <Pencil size={16} />
-                          </button>
-
-                          <button
-                            type="button"
-                            className="clam-button clam-button-danger"
-                            onClick={() => setConfirmDeleteExam(ex)}
-                          >
-                            <Trash2 size={14} />
-                            Apagar
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="clam-card mt-6">
-            <div className="text-lg font-semibold text-white">{editingExamId ? "Editar liga" : "Adicionar liga"}</div>
-
-            <div className="mt-4 flex gap-2">
-              <button type="button" className={`clam-button ${examForm.source === "catalog" ? "clam-button-primary" : ""}`} onClick={() => setExamForm((form) => ({ ...form, source: "catalog", name: "", acronym: "" }))}>Catálogo oficial</button>
-              <button type="button" className={`clam-button ${examForm.source === "custom" ? "clam-button-primary" : ""}`} onClick={() => setExamForm((form) => ({ ...form, source: "custom", academicLeagueId: "" }))}>Liga personalizada</button>
-            </div>
-
-            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-              {examForm.source === "catalog" ? <div className="md:col-span-2 grid gap-3">
-                <label className="clam-label"><span className="inline-flex items-center gap-2"><Search size={15} /> Buscar por nome ou sigla</span><input className="clam-input" value={catalogSearch} onChange={(event) => setCatalogSearch(event.target.value)} placeholder="Ex.: cardiologia ou LACOR" /></label>
-                <label className="clam-label">Liga do catálogo<select className="clam-input" value={examForm.academicLeagueId} onChange={(event) => setExamForm((form) => ({ ...form, academicLeagueId: event.target.value }))}><option value="">Selecione uma liga</option>{visibleCatalog.map((league) => <option key={league._id} value={league._id}>{league.acronym} — {league.name}</option>)}</select></label>
-              </div> : <>
-                <label className="clam-label">Nome completo<input value={examForm.name} onChange={(e) => setExamForm((f) => ({ ...f, name: e.target.value }))} className="clam-input" placeholder="Ex.: Liga Acadêmica de Cardiologia" /></label>
-                <label className="clam-label">Sigla<input value={examForm.acronym} maxLength={30} onChange={(e) => setExamForm((f) => ({ ...f, acronym: e.target.value.toUpperCase() }))} className="clam-input" placeholder="Ex.: LACOR" /></label>
-              </>}
-
-              <label className="clam-label">Início da prova
-                <input
-                  type="datetime-local"
-                  value={examForm.examStartDate}
-                  onChange={(e) => setExamForm((f) => ({ ...f, examStartDate: e.target.value }))}
-                  className="clam-input"
-                />
-              </label>
-
-              <label className="clam-label">Fim da prova
-                <input
-                  type="datetime-local"
-                  value={examForm.examEndDate}
-                  onChange={(e) => setExamForm((f) => ({ ...f, examEndDate: e.target.value }))}
-                  className="clam-input"
-                />
-              </label>
-            </div>
-
-            <div className="mt-4 flex items-center gap-2">
-              <button
-                type="button"
-                className="clam-button clam-button-primary"
-                disabled={savingExam}
-                onClick={async () => {
-                  if (!process.id) return;
-                  setFeedback(null);
-                  setSavingExam(true);
-                  try {
-                    const dates = {
-                      examStartDate: examForm.examStartDate
-                        ? new Date(examForm.examStartDate).toISOString()
-                        : null,
-                      examEndDate: examForm.examEndDate
-                        ? new Date(examForm.examEndDate).toISOString()
-                        : null,
-                    };
-                    const payload = examForm.source === "catalog"
-                      ? { source: "catalog", academicLeagueId: examForm.academicLeagueId, ...dates }
-                      : { source: "custom", name: examForm.name.trim(), acronym: examForm.acronym.trim().toUpperCase(), ...dates };
-
-                    if (!payload.examStartDate || !payload.examEndDate || (examForm.source === "catalog" ? !examForm.academicLeagueId : !examForm.name.trim() || !examForm.acronym.trim())) {
-                      setFeedback({ type: "error", text: "Selecione a liga ou informe nome e sigla, além do período da prova." });
-                      return;
-                    }
-
-                    if (editingExamId) {
-                      const res = await fetch(
-                        `/api/admin/selective-processes/selection-processes/${process.id}/exams/${editingExamId}`,
-                        {
-                          method: "PUT",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify(payload),
-                        }
-                      );
-                      const data = await res.json().catch(() => ({}));
-                      if (!res.ok) throw new Error(adminError(data?.error, "Falha ao editar liga."));
-                    } else {
-                      const res = await fetch(
-                        `/api/admin/selective-processes/selection-processes/${process.id}/exams`,
-                        {
-                          method: "POST",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify(payload),
-                        }
-                      );
-                      const data = await res.json().catch(() => ({}));
-                      if (!res.ok) throw new Error(adminError(data?.error, "Falha ao criar liga."));
-                    }
-
-                    setEditingExamId(null);
-                    setExamForm(EMPTY_EXAM_FORM);
-                    await loadExams(process.id);
-                    setFeedback({ type: "success", text: "Liga salva." });
-                  } catch (e) {
-                    setFeedback({ type: "error", text: e instanceof Error ? e.message : "Falha" });
-                  } finally {
-                    setSavingExam(false);
-                  }
-                }}
-              >
-                {savingExam ? "Salvando..." : editingExamId ? "Salvar edição" : "Criar liga"}
-              </button>
-
-              {editingExamId && (
-                <button
-                  type="button"
-                  className="clam-button"
-                  onClick={() => {
-                    setEditingExamId(null);
-                    setExamForm(EMPTY_EXAM_FORM);
-                  }}
-                >
-                  Cancelar
-                </button>
-              )}
-            </div>
-          </div>
-
-          {confirmDeleteExam && (
-            <div className="clam-modal-backdrop">
-              <div className="clam-modal" role="alertdialog" aria-modal="true">
-                <div className="text-xl font-semibold text-white">Remover liga do processo?</div>
-                <div className="clam-muted mt-2 text-sm">
-                  Isso vai remover a liga da inscrição do usuário e devolver crédito.
-                </div>
-
-                <div className="clam-card mt-3 text-sm">
-                  <div className="text-xs font-black tracking-widest text-blue-300">{confirmDeleteExam.acronym || "SEM SIGLA"}</div>
-                  <div className="mt-1 font-semibold text-white">{confirmDeleteExam.name}</div>
-                  <div className="clam-muted mt-2 text-xs">Início</div>
-                  <div>{new Date(confirmDeleteExam.examStartDate).toLocaleString()}</div>
-                  <div className="clam-muted mt-2 text-xs">Fim</div>
-                  <div>{new Date(confirmDeleteExam.examEndDate).toLocaleString()}</div>
-                </div>
-
-                <div className="mt-4 flex items-center justify-end gap-2">
-                  <button
-                    type="button"
-                    className="clam-button"
-                    onClick={() => setConfirmDeleteExam(null)}
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="button"
-                    className="clam-button clam-button-danger"
-                    onClick={async () => {
-                      if (!process?.id || !confirmDeleteExam) return;
-                      setFeedback(null);
-                      try {
-                        const res = await fetch(
-                          `/api/admin/selective-processes/selection-processes/${process.id}/exams/${confirmDeleteExam.id}`,
-                          { method: "DELETE" }
-                        );
-                        const data = await res.json().catch(() => ({}));
-                        if (!res.ok) throw new Error(data?.error || "Falha ao apagar liga.");
-
-                        setConfirmDeleteExam(null);
-                        await loadExams(process.id);
-                        if (editingExamId === confirmDeleteExam.id) {
-                          setEditingExamId(null);
-                          setExamForm(EMPTY_EXAM_FORM);
-                        }
-                        setFeedback({ type: "success", text: "Liga apagada." });
-                      } catch (e) {
-                        setFeedback({ type: "error", text: e instanceof Error ? e.message : "Falha" });
-                      }
-                    }}
-                  >
-                    Apagar
-                  </button>
-                </div>
-              </div>
-            </div>
+    );
+  } else if (aba === "Ligas e provas") {
+    conteudo = (
+      <div className="colunas" style={{ ["--lado" as string]: "360px" }}>
+        <div>
+          {examsErro ? (
+            <ErroCarregar titulo="Não foi possível carregar as ligas" texto={`${examsErro.msg} Nada foi perdido.`} codigo={examsErro.codigo || "DADG-CLM-105"} aoTentar={() => void loadExams(process.id)} />
+          ) : examsLoading && !exams.length ? (
+            <Esqueleto texto="Carregando ligas…" />
+          ) : !exams.length ? (
+            <Vazio icone="clam" titulo="Nenhuma liga foi adicionada a este processo." texto="Adicione as ligas pelo cartão ao lado. Sem liga, o candidato não tem o que escolher." />
+          ) : (
+            tabelaLigas(exams)
           )}
-        </section>
-      )}
+        </div>
+        <div className="pilha fixo-topo">
+          {cartaoAdicionar}
+          <Aviso tipo="info">Escolha uma liga do catálogo oficial ou cadastre uma opção excepcional para esta edição. Liga avulsa é a que não está no catálogo oficial da CLAM: você digita nome e sigla.</Aviso>
+        </div>
+      </div>
+    );
+  } else if (aba === "Preços") {
+    conteudo = <PricingTiersPanel selectionProcessId={process.id} />;
+  } else {
+    const v = resultado?.ok ? VEREDITO[resultado.veredito] : undefined;
+    conteudo = (
+      <div className="colunas" style={{ ["--lado" as string]: "340px" }}>
+        <div className="pilha pilha--6">
+          <Cartao titulo="Reconciliar pagamento">
+            <div className="pilha">
+              <p className="apoio">Use quando o candidato pagou e a inscrição continua como aguardando pagamento. O painel consulta a cobrança na operadora e corrige a situação.</p>
+              <div className="linha quebra" style={{ alignItems: "flex-end", gap: 12 }}>
+                <div className="cresce" style={{ minWidth: 220 }}>
+                  <Campo rotulo="ID da sessão de pagamento" ajuda="Está no comprovante que o candidato recebe por e-mail.">
+                    <Entrada className="mono" value={paymentSessionId} onChange={(e) => setPaymentSessionId(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void reconciliar()} />
+                  </Campo>
+                </div>
+                <Botao tipo="primario" icone="atualizar" ocupado={reconciling} disabled={!paymentSessionId.trim()} onClick={() => void reconciliar()}>
+                  Consultar e reconciliar
+                </Botao>
+              </div>
+            </div>
+          </Cartao>
+          {resultado ? (
+            <Cartao titulo="Resultado">
+              <div className="pilha">
+                {resultado.ok ? (
+                  <Aviso tipo="info" icone="sucesso">
+                    <strong>{v?.[0] || "Pagamento consultado e situação reconciliada."}</strong> {v?.[1] || ""}
+                  </Aviso>
+                ) : (
+                  <ErroFaixa titulo={resultado.codigo === "DADG-PAG-102" ? "Pagamento não encontrado na conciliação." : "Falha ao consultar pagamento."} texto={resultado.codigo === "DADG-PAG-102" ? `A sessão ${resultado.sessao} não existe na operadora. Confira o ID no comprovante do candidato.` : `${resultado.msg} Nada mudou na inscrição; tente de novo em alguns minutos.`} codigo={resultado.codigo || "DADG-CLM-111"} />
+                )}
+                <dl className="detalhes">
+                  <dt>Sessão</dt>
+                  <dd className="mono">{resultado.sessao}</dd>
+                  {resultado.ok && resultado.veredito ? (
+                    <>
+                      <dt>Na operadora</dt>
+                      <dd className="mono">{resultado.veredito}</dd>
+                    </>
+                  ) : null}
+                </dl>
+              </div>
+            </Cartao>
+          ) : null}
+        </div>
+        <div className="pilha fixo-topo">
+          <Aviso tipo="info">Pagamentos confirmados agora: {numBR(paidCount)}. Vagas restantes: {numBR(remainingCapacity)}.</Aviso>
+        </div>
+      </div>
+    );
+  }
 
-      {!loading && process?.id && <PricingTiersPanel selectionProcessId={process.id} />}
+  return (
+    <div className="pagina">
+      <TopoPagina
+        titulo={titulo}
+        aoLado={<EtiquetaSituacao p={process} />}
+        trilha={aba === "Visão geral" ? [["Painel", "/"], ["CLAM", "/selective-processes"], [titulo]] : [["Painel", "/"], ["CLAM", "/selective-processes"], [titulo, `/selective-processes/${process.id}`], [aba]]}
+        semLinha
+        acoes={
+          <>
+            <Botao icone="atualizar" ocupado={loading || examsLoading} onClick={() => void load(process.id, true)}>
+              Atualizar
+            </Botao>
+            <BotaoLink icone="grafico" href={`/selective-processes/${process.id}/reports`}>
+              Relatórios
+            </BotaoLink>
+          </>
+        }
+      />
+      <AbasClam id={process.id} ativa={aba} />
+      {conteudo}
 
-    </main>
+      <Dialogo
+        aberto={!!editingExam}
+        aoFechar={fecharEdicao}
+        icone="editar"
+        largo
+        titulo={`Editar ${editingExam?.acronym || "liga"}`}
+        texto={editingExam?.academicLeagueId ? "Liga do catálogo oficial: troque a liga ou o período da prova." : "Liga avulsa: nome e sigla podem mudar."}
+        rodape={
+          <>
+            <Botao onClick={() => setEditingExam(null)} disabled={savingExam}>
+              Cancelar
+            </Botao>
+            <Botao
+              tipo="primario"
+              ocupado={savingExam}
+              onClick={async () => {
+                if (editingExam && (await salvarLiga(editForm, editingExam.id, setErroEdicao))) setEditingExam(null);
+              }}
+            >
+              {savingExam ? "Salvando…" : "Salvar liga"}
+            </Botao>
+          </>
+        }
+      >
+        <div className="pilha">
+          {erroEdicao?.geral ? <ErroFaixa titulo="Não deu para salvar." texto={erroEdicao.geral.msg} codigo={erroEdicao.geral.codigo} /> : null}
+          {camposLiga(editForm, (f) => setEditForm(f), erroEdicao, false)}
+        </div>
+      </Dialogo>
+
+      <Confirmar
+        aberto={!!confirmDeleteExam}
+        aoFechar={fecharRemover}
+        perigo
+        titulo={`Remover ${confirmDeleteExam?.acronym || "liga"} do processo?`}
+        texto="Isso remove a liga da inscrição de quem a escolheu e devolve o crédito da liga para cada um."
+        botao="Remover e devolver crédito"
+        ocupado={removendo}
+        aoConfirmar={() => void removerLiga()}
+      >
+        {confirmDeleteExam ? (
+          <>
+            <div className="clam-liga-resumo">
+              <div className="mono pequeno">{confirmDeleteExam.acronym || "SEM SIGLA"}</div>
+              <div className="medio">{confirmDeleteExam.name}</div>
+              <div className="pequeno fraco">Prova: {dataHora(confirmDeleteExam.examStartDate)} a {dataHora(confirmDeleteExam.examEndDate)}</div>
+            </div>
+            <Aviso tipo="atencao" icone="alerta">
+              <strong>Não dá para desfazer:</strong> a liga não vai para a lixeira e as escolhas dos candidatos não voltam. Avise quem se inscreveu nela.
+            </Aviso>
+          </>
+        ) : null}
+      </Confirmar>
+    </div>
   );
 }

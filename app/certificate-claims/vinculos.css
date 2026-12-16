@@ -1,0 +1,7 @@
+/* Vínculos: no celular a fila vira lista e o aluno escolhido abre no lugar dela. */
+.fila-item { cursor: pointer; }
+@media (max-width: 899px) {
+  .dois-paineis .dois-paineis__detalhe { display: none; border: 1px solid var(--borda); border-radius: var(--raio-3); }
+  .dois-paineis--aberto .dois-paineis__detalhe { display: block; }
+  .dois-paineis--aberto .dois-paineis__lista { display: none; }
+}
