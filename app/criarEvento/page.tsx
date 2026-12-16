@@ -1,589 +1,452 @@
 "use client";
+// Criar evento: seções com rascunho automático, status e cronograma, regras, modelo do certificado
+// escolhido na biblioteca (ou arquivo enviado/ID colado, como no v1) e conferência antes de criar.
 
-import ModalAction, { IModalProps } from "@/components/ModalAction";
-import StatusScheduleManager from "@/components/EventStatusManager";
-import { PoppinsFontLib } from "@/public/fonts/lib/Poppins";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import StatusScheduleManager, { erroDasEtapas } from "@/components/EventStatusManager";
 import { EventStatusConfig, TimelineItem } from "@/lib/models/EventCertificateModel";
-import {
-    CalendarDays,
-    CircleDollarSign,
-    FileImage,
-    ShieldCheck,
-    Sparkles,
-    Users,
-    Wand2,
-    CheckCircle2,
-    GraduationCap // <-- Ícone importado para o CIEPS
-} from "lucide-react";
-import React, { useState } from "react";
-import "./page.css";
+import { AreaTexto, Botao, Campo, Chave, Entrada, Icone, Secao, Segmentado, Selecao, TopoPagina } from "@/components/v2/ui";
+import { CodigoErro, RascunhoRecuperado, SalvoAuto } from "@/components/v2/estados";
+import { EmailAuto, ListaConferencia } from "@/components/v2/Liberar";
+import { useRascunho } from "@/components/v2/useRascunho";
+import { useToast } from "@/components/v2/toasts";
+import { api } from "@/lib/v2/api";
+import { conferir, temErro, type Problema } from "@/lib/v2/conferencia";
 
-type ModalState = IModalProps & { isOpen: boolean };
+const TIPOS = ["Curso", "Simpósio", "Congresso", "Oficina", "Aula aberta", "Workshop", "Capacitação"];
+const PADRAO_FRENTE = "template04.png";
+
+type Formato = "default" | "CLAM" | "CIEPS";
+type Form = {
+  eventName: string;
+  eventType: string;
+  tipoOutro: boolean;
+  eventDescription: string;
+  formato: Formato;
+  status: EventStatusConfig["status"];
+  registrationStartDate: string;
+  registrationEndDate: string;
+  timeLine: TimelineItem[];
+  maxParticipants: string;
+  certificateHours: string;
+  isPaid: boolean;
+  price: string;
+  templatePath: string;
+  templateVersePath: string;
+  modoFrente: "biblioteca" | "colar";
+  modoVerso: "sem" | "biblioteca" | "colar";
+};
+
+const VAZIO: Form = {
+  eventName: "",
+  eventType: "Curso",
+  tipoOutro: false,
+  eventDescription: "",
+  formato: "default",
+  status: "DRAFT",
+  registrationStartDate: "",
+  registrationEndDate: "",
+  timeLine: [],
+  maxParticipants: "",
+  certificateHours: "",
+  isPaid: false,
+  price: "",
+  templatePath: PADRAO_FRENTE,
+  templateVersePath: "",
+  modoFrente: "colar",
+  modoVerso: "sem",
+};
+
+type ModeloBib = { id: string; nome: string; arquivo: string; tipo: "frente" | "verso"; colecao: string; eventos: number; existe?: boolean };
+
+const quando = (d: Date) => `${d.toLocaleDateString("pt-BR")} às ${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
 
 export default function Page() {
-    return (
-        <main className="create-event-page" style={PoppinsFontLib.style}>
-            <div className="create-event-shell">
-                <section className="create-event-hero fade-in">
-                    <span className="create-event-badge">Novo evento</span>
-                    <h1 className="create-event-hero-title">Monte um evento pronto para emitir certificados</h1>
-                    <p className="create-event-hero-description">
-                        Configure as informacoes principais, regras de inscricao e os templates que serao usados na geracao dos certificados.
-                    </p>
+  const router = useRouter();
+  const toast = useToast();
+  const rascunho = useRascunho<Form>("criar-evento", { vazio: (d) => !d.eventName && !d.eventDescription && !d.timeLine?.length });
+  const [f, setF] = useState<Form>(VAZIO);
+  const [modelos, setModelos] = useState<ModeloBib[] | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const [falha, setFalha] = useState<{ mensagem: string; codigo: string } | null>(null);
+  const [doServidor, setDoServidor] = useState<Problema[]>([]);
+  const [tentou, setTentou] = useState(false);
 
-                    <div className="create-event-highlight-grid">
-                        <FeatureCard
-                            icon={<CalendarDays size={22} />}
-                            title="Informacoes basicas"
-                            description="Nome, descricao e tipo do evento organizados em uma estrutura mais clara."
-                        />
-                        <FeatureCard
-                            icon={<Users size={22} />}
-                            title="Regras de acesso"
-                            description="Defina vagas, inscricoes abertas e se o evento sera gratuito ou pago."
-                        />
-                        <FeatureCard
-                            icon={<FileImage size={22} />}
-                            title="Templates prontos"
-                            description="Associe frente e verso do certificado sem sair do mesmo fluxo."
-                        />
-                    </div>
-                </section>
+  const mudar = (p: Partial<Form>) => {
+    const n = { ...f, ...p };
+    setF(n);
+    rascunho.salvar(n);
+    if ("templatePath" in p || "templateVersePath" in p || "modoVerso" in p) setDoServidor([]);
+  };
 
-                <CreateEventCertificateForm />
+  useEffect(() => {
+    api<{ modelos: ModeloBib[] }>("/api/v2/modelos")
+      .then((r) => setModelos(r.modelos || []))
+      .catch(() => setModelos([]));
+  }, []);
+
+  const frentes = useMemo(() => (modelos || []).filter((m) => m.tipo === "frente"), [modelos]);
+  const versos = useMemo(() => (modelos || []).filter((m) => m.tipo === "verso"), [modelos]);
+  const modeloFrente = frentes.find((m) => m.arquivo === f.templatePath);
+  const verso = f.modoVerso === "sem" ? "" : f.templateVersePath;
+
+  // Conferência local (carga horária só avisa: no Criar evento ela é opcional).
+  const problemas = useMemo(() => {
+    const base = conferir({ fundo: { frente: f.templatePath || null, verso: verso || null }, linhas: [{ nome: "Vitor Virginio Barcelos" }] });
+    const extra: Problema[] = [];
+    if (!f.certificateHours.trim()) extra.push({ nivel: "aviso", campo: "horas", mensagem: "Carga horária vazia. Obrigatória para liberar certificados pela presença.", codigo: "DADG-EMI-005" });
+    if (!f.templatePath.trim()) extra.push({ nivel: "erro", campo: "fundo", mensagem: "Escolha o modelo da frente do certificado.", codigo: "DADG-EMI-005" });
+    const vistos = new Set<string>();
+    return [...base, ...extra, ...doServidor].filter((p) => (vistos.has(p.mensagem) ? false : (vistos.add(p.mensagem), true)));
+  }, [f.templatePath, verso, f.certificateHours, doServidor]);
+
+  // Fundo existe no armazenamento? Confere no servidor quando o modelo muda.
+  const ultimo = useRef("");
+  useEffect(() => {
+    const k = `${f.templatePath}|${verso}`;
+    if (!f.templatePath.trim() || ultimo.current === k) return;
+    const t = window.setTimeout(() => {
+      ultimo.current = k;
+      api<{ problemas: Problema[] }>("/api/v2/conferencia", { method: "POST", json: { fundo: { frente: f.templatePath, verso: verso || null }, linhas: [] } })
+        .then((r) => setDoServidor((r.problemas || []).filter((p) => p.campo === "fundo" || p.campo === "verso")))
+        .catch(() => undefined);
+    }, 600);
+    return () => window.clearTimeout(t);
+  }, [f.templatePath, verso]);
+
+  const erroEtapas = erroDasEtapas(f.timeLine);
+  const faltando = {
+    eventName: !f.eventName.trim(),
+    eventType: !f.eventType.trim(),
+    eventDescription: !f.eventDescription.trim(),
+    maxParticipants: !(Number(f.maxParticipants) > 0),
+    price: f.isPaid && !(Number(String(f.price).replace(",", ".")) > 0),
+    periodo: f.status === "PUBLISHED_OPEN" && (!f.registrationStartDate || !f.registrationEndDate),
+    etapas: f.status !== "DRAFT" && f.timeLine.length === 0,
+  };
+  const travado = temErro(problemas) || !!erroEtapas;
+
+  const criar = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setTentou(true);
+    if (Object.values(faltando).some(Boolean) || travado) {
+      toast.erro("Confira os campos marcados", { texto: "Alguns campos obrigatórios estão vazios ou com erro.", codigo: "DADG-EVT-103" });
+      return;
+    }
+    setEnviando(true);
+    setFalha(null);
+    try {
+      const formData = new FormData();
+      formData.append("eventName", f.eventName);
+      formData.append("eventDescription", f.eventDescription);
+      formData.append("templatePath", f.templatePath);
+      formData.append("templateVersePath", verso);
+      formData.append("eventType", f.eventType);
+      formData.append("maxParticipants", String(Number(f.maxParticipants)));
+      formData.append("isPaid", String(f.isPaid));
+      formData.append("status", f.status);
+      formData.append("registrationStartDate", f.registrationStartDate);
+      formData.append("registrationEndDate", f.registrationEndDate);
+      formData.append("timeLine", JSON.stringify(f.timeLine));
+      formData.append("templateForm", f.formato);
+      formData.append("certificateHours", f.certificateHours.trim());
+      if (f.isPaid && f.price !== "") formData.append("price", String(Number(String(f.price).replace(",", "."))));
+      const response = await fetch("/api/put/createNewEvent/", { method: "PUT", body: formData });
+      const dataJson: { message?: string; codigo?: string } = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const msg = dataJson.message || "O servidor não respondeu.";
+        setFalha({ mensagem: msg, codigo: dataJson.codigo || (/existe|duplic/i.test(msg) ? "DADG-EVT-001" : /status|etapa|inscri|cronograma|data/i.test(msg) ? "DADG-EVT-002" : "DADG-EVT-103") });
+        return;
+      }
+      rascunho.concluir();
+      const nome = f.eventName;
+      const eraRascunho = f.status === "DRAFT";
+      setF(VAZIO);
+      setTentou(false);
+      toast.ok(eraRascunho ? "Evento criado como rascunho" : "Evento criado", eraRascunho ? `${nome} ainda não aparece no site. Publique em Configurações quando estiver pronto.` : dataJson.message, {
+        rotulo: "Abrir eventos",
+        aoClicar: () => router.push("/todosEventos"),
+      });
+    } catch {
+      setFalha({ mensagem: "A conexão caiu. Nada foi criado; o formulário continua preenchido.", codigo: "DADG-EVT-103" });
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  const tipoNaLista = TIPOS.includes(f.eventType) && !f.tipoOutro;
+
+  return (
+    <div className="pagina pagina--estreita">
+      <TopoPagina titulo="Criar evento" trilha={[["Painel", "/"], ["Eventos", "/todosEventos"], ["Criar evento"]]} desc="Preencha o básico agora. Tudo pode ser ajustado depois em Configurações do evento." />
+      <div className="auto-topo">
+        <SalvoAuto estado={rascunho.estado} hora={rascunho.salvoEm?.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} />
+        {rascunho.recuperado ? (
+          <RascunhoRecuperado
+            quando={quando(rascunho.recuperado.em)}
+            sobre={`Criar evento${rascunho.recuperado.dados.eventName ? ` · ${rascunho.recuperado.dados.eventName}` : ""}`}
+            aoContinuar={() => {
+              const d = rascunho.continuar();
+              if (d) setF({ ...VAZIO, ...d });
+            }}
+            aoDescartar={rascunho.descartar}
+          />
+        ) : null}
+      </div>
+
+      <form onSubmit={criar} noValidate>
+        <Secao titulo="Informações básicas" texto="O nome e a descrição aparecem para o aluno no site e no certificado.">
+          <Campo rotulo="Nome do evento" erro={tentou && faltando.eventName ? "Digite o nome do evento." : undefined}>
+            <Entrada value={f.eventName} erro={tentou && faltando.eventName} placeholder="Ex.: Jornada de Anatomia 2027" onChange={(e) => mudar({ eventName: e.target.value })} />
+          </Campo>
+          <div className="grade-campos">
+            <Campo rotulo="Tipo de evento" ajuda="Não está na lista? Escolha Outro e escreva o tipo, como Workshop ou Capacitação." erro={tentou && faltando.eventType ? "Escreva o tipo do evento." : undefined}>
+              <Selecao
+                value={tipoNaLista ? f.eventType : "__outro"}
+                onChange={(e) => (e.target.value === "__outro" ? mudar({ tipoOutro: true, eventType: TIPOS.includes(f.eventType) ? "" : f.eventType }) : mudar({ tipoOutro: false, eventType: e.target.value }))}
+              >
+                {TIPOS.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+                <option value="__outro">Outro (escrever)</option>
+              </Selecao>
+              {!tipoNaLista ? <Entrada style={{ marginTop: 6 }} aria-label="Tipo de evento (escrever)" placeholder="Workshop, palestra, aula especial..." value={f.eventType} onChange={(e) => mudar({ eventType: e.target.value })} /> : null}
+            </Campo>
+            <Campo rotulo="Formatação do certificado" ajuda="Muda só o estilo padrão dos textos. Padrão = Modelo padrão do DADG.">
+              <Segmentado
+                itens={[
+                  { valor: "default", rotulo: "Padrão" },
+                  { valor: "CLAM", rotulo: "CLAM" },
+                  { valor: "CIEPS", rotulo: "CIEPS 2026" },
+                ]}
+                valor={f.formato}
+                aoMudar={(v) => mudar({ formato: v as Formato })}
+              />
+            </Campo>
+          </div>
+          <Campo rotulo="Descrição" ajuda="No Modo Declaração este texto vira o corpo da declaração." erro={tentou && faltando.eventDescription ? "Escreva a descrição do evento." : undefined}>
+            <AreaTexto rows={3} value={f.eventDescription} placeholder="Explique rapidamente o objetivo do evento e o que o participante vai receber." onChange={(e) => mudar({ eventDescription: e.target.value })} />
+          </Campo>
+        </Secao>
+
+        <Secao titulo="Status e cronograma" texto="Rascunho fica escondido do público. Os outros status publicam o evento na hora.">
+          <StatusScheduleManager
+            status={f.status}
+            setStatus={(v) => mudar({ status: v })}
+            registrationStartDate={f.registrationStartDate}
+            setRegistrationStartDate={(v) => mudar({ registrationStartDate: v })}
+            registrationEndDate={f.registrationEndDate}
+            setRegistrationEndDate={(v) => mudar({ registrationEndDate: v })}
+            timeLine={f.timeLine}
+            setTimeLine={(v) => mudar({ timeLine: v })}
+          />
+          {tentou && (faltando.periodo || faltando.etapas) ? (
+            <div className="erro-campo" role="alert" style={{ color: "var(--perigo)" }}>
+              {faltando.periodo ? "Preencha o período de inscrição para abrir as inscrições. " : ""}
+              {faltando.etapas ? "Adicione pelo menos uma etapa para publicar." : ""}
             </div>
-        </main>
-    );
+          ) : null}
+        </Secao>
+
+        <Secao titulo="Regras" texto="Vagas, horas do certificado e cobrança.">
+          <div className="grade-campos">
+            <Campo rotulo="Vagas" erro={tentou && faltando.maxParticipants ? "Informe quantas vagas (maior que zero)." : undefined}>
+              <Entrada className="num" type="number" min={1} placeholder="100" erro={tentou && faltando.maxParticipants} value={f.maxParticipants} onChange={(e) => mudar({ maxParticipants: e.target.value })} />
+            </Campo>
+            <Campo rotulo="Carga horária do certificado" opcional ajuda={f.certificateHours.trim() ? "Obrigatória para liberar certificados pela presença." : 'Vazia: o certificado sai com "carga horária de  horas".'}>
+              <div className="entrada-prefixo">
+                <Entrada maxLength={60} placeholder="Vazio" value={f.certificateHours} onChange={(e) => mudar({ certificateHours: e.target.value })} />
+                <span>horas</span>
+              </div>
+            </Campo>
+          </div>
+          <div className="bloco pilha" style={{ gap: 12 }}>
+            <div className="linha linha--entre" style={{ gap: 16 }}>
+              <div>
+                <div className="medio">Evento pago</div>
+                <div className="pequeno fraco">A inscrição passa pelo Mercado Pago.</div>
+              </div>
+              <Chave ligada={f.isPaid} aoMudar={(v) => mudar({ isPaid: v, price: v ? f.price : "" })}>
+                <span className="sr">Evento pago</span>
+              </Chave>
+            </div>
+            {f.isPaid ? (
+              <div className="grade-campos">
+                <Campo rotulo="Valor da inscrição" ajuda="Depois da primeira inscrição o valor não muda mais." erro={tentou && faltando.price ? "Evento pago precisa de um valor maior que zero." : undefined}>
+                  <div className="entrada-prefixo">
+                    <span>R$</span>
+                    <Entrada className="num" type="number" min={0.01} step="0.01" placeholder="40,00" erro={tentou && faltando.price} value={f.price} onChange={(e) => mudar({ price: e.target.value })} />
+                  </div>
+                </Campo>
+              </div>
+            ) : null}
+          </div>
+        </Secao>
+
+        <Secao titulo="Modelo do certificado" texto="Escolha na biblioteca. A prévia usa os dados deste evento e é conferida antes de criar.">
+          {frentes.length ? (
+            <div className="escolha-modelo" role="radiogroup" aria-label="Modelo da frente">
+              {frentes.slice(0, 7).map((m) => (
+                <button key={m.id} type="button" role="radio" aria-checked={f.templatePath === m.arquivo} className={f.templatePath === m.arquivo ? "sel-ok" : ""} onClick={() => mudar({ templatePath: m.arquivo, modoFrente: "biblioteca" })}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/api/v2/modelos/${m.id}`} alt="" loading="lazy" />
+                  <b>{m.nome}</b>
+                  <small>{m.eventos ? `Usado em ${m.eventos} evento(s)` : m.colecao || "Novo"}</small>
+                </button>
+              ))}
+              <a className="escolha-modelo__mais" href="/modelos" target="_blank" rel="noopener noreferrer">
+                <Icone nome="modelos" tam={16} />
+                Ver todos os fundos e os modelos novos
+              </a>
+            </div>
+          ) : modelos === null ? (
+            <p className="pequeno fraco">Carregando a biblioteca de modelos…</p>
+          ) : null}
+          <Campo rotulo="Frente: ID ou caminho do arquivo" ajuda={modeloFrente ? `Da biblioteca: ${modeloFrente.nome}.` : "Padrão: template04.png (Modelo padrão do DADG). Cole o ID gerado no envio ou o caminho do arquivo."}>
+            <Entrada className="mono" value={f.templatePath} placeholder="ID ou caminho do arquivo principal" onChange={(e) => mudar({ templatePath: e.target.value, modoFrente: "colar" })} />
+          </Campo>
+          <EnviarFundo aoEnviar={(id) => mudar({ templatePath: id, modoFrente: "colar" })} rotulo="Enviar arquivo da frente" />
+
+          <Campo rotulo="Verso" opcional ajuda="Deixe sem verso se o certificado não tiver verso.">
+            <Segmentado
+              itens={[
+                { valor: "sem", rotulo: "Sem verso" },
+                { valor: "biblioteca", rotulo: "Da biblioteca" },
+                { valor: "colar", rotulo: "ID ou caminho" },
+              ]}
+              valor={f.modoVerso}
+              aoMudar={(v) => mudar({ modoVerso: v as Form["modoVerso"] })}
+            />
+          </Campo>
+          {f.modoVerso === "biblioteca" ? (
+            versos.length ? (
+              <div className="escolha-modelo" role="radiogroup" aria-label="Modelo do verso">
+                {versos.slice(0, 8).map((m) => (
+                  <button key={m.id} type="button" role="radio" aria-checked={f.templateVersePath === m.arquivo} className={f.templateVersePath === m.arquivo ? "sel-ok" : ""} onClick={() => mudar({ templateVersePath: m.arquivo })}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={`/api/v2/modelos/${m.id}`} alt="" loading="lazy" />
+                    <b>{m.nome}</b>
+                    <small>{m.colecao || "Verso"}</small>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="pequeno fraco">Nenhum verso na biblioteca. Use ID ou caminho, ou envie o arquivo.</p>
+            )
+          ) : null}
+          {f.modoVerso === "colar" ? (
+            <>
+              <Campo rotulo="Verso: ID ou caminho do arquivo">
+                <Entrada className="mono" value={f.templateVersePath} placeholder="ID ou caminho do arquivo do verso" onChange={(e) => mudar({ templateVersePath: e.target.value })} />
+              </Campo>
+              <EnviarFundo aoEnviar={(id) => mudar({ templateVersePath: id })} rotulo="Enviar imagem do verso" />
+            </>
+          ) : null}
+
+          <div className="linha linha--entre quebra" style={{ marginTop: 4, gap: 8 }}>
+            <span className="campo__rotulo">Prévia com os dados do evento</span>
+          </div>
+          {modeloFrente ? (
+            <div className="cert-palco" style={{ padding: 16 }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/api/v2/modelos/${modeloFrente.id}`} alt={`Fundo ${modeloFrente.nome}`} style={{ width: "100%", maxWidth: 520, display: "block", margin: "0 auto" }} />
+            </div>
+          ) : null}
+          <ListaConferencia problemas={problemas} />
+          <EmailAuto extra="Dá para desligar em Configurações do evento." />
+        </Secao>
+
+        {falha ? (
+          <div className="aviso aviso--perigo faixa-erro" role="alert" style={{ marginBottom: 16 }}>
+            <Icone nome="alerta" />
+            <div className="cresce">
+              <strong>Não foi possível criar o evento</strong>
+              <div>{falha.mensagem} Nada foi criado; o formulário continua preenchido.</div>
+              <CodigoErro codigo={falha.codigo} />
+            </div>
+          </div>
+        ) : null}
+
+        <div className="barra-salvar">
+          {travado ? (
+            <span className="barra-erro">
+              <Icone nome="alerta" tam={16} />
+              {erroEtapas ? "Corrija as etapas do evento" : `${problemas.filter((p) => p.nivel === "erro").length} erro(s) no modelo do certificado`}
+            </span>
+          ) : (
+            <span>
+              <Icone nome="info" tam={16} />
+              {f.status === "DRAFT" ? "O evento será criado como rascunho." : "O evento será publicado ao criar."}
+            </span>
+          )}
+          <Botao
+            tipo="fantasma"
+            onClick={() => {
+              rascunho.concluir();
+              router.push("/todosEventos");
+            }}
+          >
+            Cancelar
+          </Botao>
+          <Botao tipo="primario" type="submit" ocupado={enviando} disabled={travado}>
+            {enviando ? "Criando evento…" : "Criar evento"}
+          </Botao>
+        </div>
+      </form>
+    </div>
+  );
 }
 
-const CreateEventCertificateForm: React.FC = () => {
-    const [status, setStatus] = useState<EventStatusConfig["status"]>("DRAFT");
-    const [registrationStartDate, setRegistrationStartDate] = useState<string>("");
-    const [registrationEndDate, setRegistrationEndDate] = useState<string>("");
-    const [timeLine, setTimeLine] = useState<TimelineItem[]>([]);
-    const [eventName, setEventName] = useState("");
-    const [eventDescription, setEventDescription] = useState("");
-    const [templatePath, setTemplatePath] = useState("template04.png");
-    const [templateVersePath, setTemplateVersePath] = useState("");
-    const [eventType, setEventType] = useState("");
-    const [maxParticipants, setMaxParticipants] = useState<number | "">("");
-    const [isPaid, setIsPaid] = useState(false);
-    const [price, setPrice] = useState<number | "">("");
-    const [certificateHours, setCertificateHours] = useState("");
-    const [isSubmitting, setIsSubmitting] = useState(false);
-
-    // Estados para formatações
-    const [isClamFormatActive, setIsClamFormatActive] = useState(false);
-    const [isCiepsFormatActive, setIsCiepsFormatActive] = useState(false);
-
-    const [modalOpenProps, setModalOpenProps] = useState<ModalState>({
-        title: "Atencao",
-        emoji: "",
-        text: "Voce esta prestes a criar um evento. Deseja continuar?",
-        isOpen: false,
-        buttons: [
-            {
-                label: "",
-                action: () => setModalOpenProps((prev) => ({ ...prev, isOpen: false })),
-            },
-        ],
-    });
-
-    const toggleModalOpenProps = (newState: Partial<ModalState>) => {
-        setModalOpenProps((prev) => ({ ...prev, ...newState }));
-    };
-
-    const resetForm = () => {
-        setStatus("DRAFT");
-        setRegistrationStartDate("");
-        setRegistrationEndDate("");
-        setTimeLine([]);
-        setEventName("");
-        setEventDescription("");
-        setEventType("");
-        setMaxParticipants("");
-        setTemplatePath("template04.png");
-        setTemplateVersePath("");
-        setPrice("");
-        setIsPaid(false);
-        setCertificateHours("");
-        setIsClamFormatActive(false);
-        setIsCiepsFormatActive(false);
-    };
-
-    const toggleClamFormat = () => {
-        setIsClamFormatActive((prev) => !prev);
-        if (!isClamFormatActive) setIsCiepsFormatActive(false); // Garante que só um fique ativo
-    };
-
-    const toggleCiepsFormat = () => {
-        setIsCiepsFormatActive((prev) => !prev);
-        if (!isCiepsFormatActive) setIsClamFormatActive(false); // Garante que só um fique ativo
-    };
-
-    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
-        setIsSubmitting(true);
-
-        try {
-            const formData = new FormData();
-            formData.append("eventName", eventName);
-            formData.append("eventDescription", eventDescription);
-            formData.append("templatePath", templatePath);
-            formData.append("templateVersePath", templateVersePath);
-            formData.append("eventType", eventType);
-            formData.append("maxParticipants", maxParticipants.toString());
-            formData.append("isPaid", isPaid.toString());
-            formData.append("status", status);
-            formData.append("registrationStartDate", registrationStartDate);
-            formData.append("registrationEndDate", registrationEndDate);
-            formData.append("timeLine", JSON.stringify(timeLine));
-            
-            // Define o form baseado nos botões
-            const formType = isClamFormatActive ? "CLAM" : isCiepsFormatActive ? "CIEPS" : "default";
-            formData.append("templateForm", formType);
-            
-            formData.append("certificateHours", certificateHours.trim());
-            if (isPaid && price !== "") {
-                formData.append("price", price.toString());
-            }
-
-            const response = await fetch("/api/put/createNewEvent/", {
-                method: "PUT",
-                body: formData,
-            });
-
-            const dataJson: { message: string } = await response.json();
-
-            if (!response.ok) {
-                toggleModalOpenProps({
-                    title: "Erro ao criar evento",
-                    text: dataJson.message,
-                    isOpen: true,
-                    buttons: [
-                        {
-                            label: "Fechar",
-                            action: () => toggleModalOpenProps({ isOpen: false }),
-                        },
-                    ],
-                });
-                return;
-            }
-
-            toggleModalOpenProps({
-                title: "Evento adicionado com sucesso",
-                text: dataJson.message,
-                isOpen: true,
-                buttons: [
-                    {
-                        label: "Perfeito",
-                        action: () => toggleModalOpenProps({ isOpen: false }),
-                    },
-                ],
-            });
-
-            resetForm();
-        } finally {
-            setIsSubmitting(false);
-        }
-    };
-
-    return (
-        <>
-            {modalOpenProps.isOpen && <ModalAction {...modalOpenProps} />}
-
-            <section className="glass-container create-event-form-card fade-in">
-                <div className="create-event-form-header">
-                    <div>
-                        <span className="create-event-form-kicker">Configuracao</span>
-                        <h2 className="create-event-form-title">Criar evento</h2>
-                        <p className="create-event-form-description">
-                            Preencha os campos abaixo para publicar um novo evento no mesmo padrao visual do restante do sistema.
-                        </p>
-                    </div>
-
-                    <div className="create-event-status-card glass-card">
-                        <div className="create-event-status-icon">
-                            <ShieldCheck size={20} />
-                        </div>
-                        <div>
-                            <strong>Fluxo organizado</strong>
-                            <span>Os dados estao separados por contexto para acelerar o cadastro.</span>
-                        </div>
-                    </div>
-                </div>
-
-                <form className="create-event-form" onSubmit={handleSubmit}>
-                    <FormSection
-                        icon={<Sparkles size={18} />}
-                        title="Informacoes basicas"
-                        description="Dados que identificam o evento e ajudam na busca dentro da plataforma."
-                    >
-                        <div className="create-event-grid">
-                            <FieldGroup
-                                id="eventName"
-                                label="Nome do evento"
-                                value={eventName}
-                                onChange={(value) => setEventName(value)}
-                                required
-                                placeholder="Ex: Seminario de Lideranca 2026"
-                            />
-
-                            <FieldGroup
-                                id="eventType"
-                                label="Tipo de evento"
-                                value={eventType}
-                                onChange={(value) => setEventType(value)}
-                                required
-                                placeholder="Workshop, palestra, aula especial..."
-                            />
-                        </div>
-
-                        <FieldGroup
-                            id="eventDescription"
-                            label="Descricao do evento"
-                            value={eventDescription}
-                            onChange={(value) => setEventDescription(value)}
-                            required
-                            textarea
-                            placeholder="Explique rapidamente o objetivo do evento e o que o participante vai receber."
-                        />
-
-                        {/* Botões de Formatação CLAM e CIEPS */}
-                        <div style={{ display: "flex", flexDirection: "column", gap: "1rem", marginTop: "1rem" }}>
-                            
-                            {/* Botão CLAM */}
-                            <div 
-                                className="glass-card" 
-                                style={{ 
-                                    padding: "1.25rem", 
-                                    display: "flex", 
-                                    alignItems: "center", 
-                                    gap: "1.5rem",
-                                    flexWrap: "wrap",
-                                    transition: "all 0.3s ease-in-out",
-                                    borderColor: isClamFormatActive ? "rgba(46, 204, 113, 0.4)" : "var(--border-color)",
-                                    backgroundColor: isClamFormatActive ? "rgba(46, 204, 113, 0.05)" : "transparent"
-                                }}
-                            >
-                                <button
-                                    type="button"
-                                    onClick={toggleClamFormat}
-                                    className="glass-button"
-                                    style={{
-                                        display: "flex",
-                                        alignItems: "center",
-                                        gap: "0.5rem",
-                                        whiteSpace: "nowrap",
-                                        transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
-                                        transform: isClamFormatActive ? "scale(1.02)" : "scale(1)",
-                                        backgroundColor: isClamFormatActive ? "rgba(46, 204, 113, 0.15)" : "",
-                                        borderColor: isClamFormatActive ? "rgba(46, 204, 113, 0.6)" : "",
-                                        color: isClamFormatActive ? "#27ae60" : "inherit",
-                                        boxShadow: isClamFormatActive ? "0 4px 12px rgba(46, 204, 113, 0.2)" : "none"
-                                    }}
-                                >
-                                    <div style={{ 
-                                        transition: "transform 0.4s ease-in-out", 
-                                        transform: isClamFormatActive ? "rotate(360deg)" : "rotate(0deg)",
-                                        display: "flex"
-                                    }}>
-                                        {isClamFormatActive ? <CheckCircle2 size={16} /> : <Wand2 size={16} />}
-                                    </div>
-                                    {isClamFormatActive ? "Formatação CLAM Ativada" : "Usar formatação CLAM"}
-                                </button>
-                                <div style={{ flex: 1 }}>
-                                    <p style={{ margin: 0, fontSize: "0.9rem", color: "var(--text-color, inherit)", opacity: 0.85 }}>
-                                        <strong>Facilite seu trabalho:</strong> Ajusta automaticamente o texto para o padrão CLAM.
-                                    </p>
-                                </div>
-                            </div>
-
-                            {/* Botão CIEPS */}
-                            <div 
-                                className="glass-card" 
-                                style={{ 
-                                    padding: "1.25rem", 
-                                    display: "flex", 
-                                    alignItems: "center", 
-                                    gap: "1.5rem",
-                                    flexWrap: "wrap",
-                                    transition: "all 0.3s ease-in-out",
-                                    borderColor: isCiepsFormatActive ? "rgba(59, 130, 246, 0.4)" : "var(--border-color)",
-                                    backgroundColor: isCiepsFormatActive ? "rgba(59, 130, 246, 0.05)" : "transparent"
-                                }}
-                            >
-                                <button
-                                    type="button"
-                                    onClick={toggleCiepsFormat}
-                                    className="glass-button"
-                                    style={{
-                                        display: "flex",
-                                        alignItems: "center",
-                                        gap: "0.5rem",
-                                        whiteSpace: "nowrap",
-                                        transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
-                                        transform: isCiepsFormatActive ? "scale(1.02)" : "scale(1)",
-                                        backgroundColor: isCiepsFormatActive ? "rgba(59, 130, 246, 0.15)" : "",
-                                        borderColor: isCiepsFormatActive ? "rgba(59, 130, 246, 0.6)" : "",
-                                        color: isCiepsFormatActive ? "#2563eb" : "inherit",
-                                        boxShadow: isCiepsFormatActive ? "0 4px 12px rgba(59, 130, 246, 0.2)" : "none"
-                                    }}
-                                >
-                                    <div style={{ 
-                                        transition: "transform 0.4s ease-in-out", 
-                                        transform: isCiepsFormatActive ? "rotate(360deg)" : "rotate(0deg)",
-                                        display: "flex"
-                                    }}>
-                                        {isCiepsFormatActive ? <CheckCircle2 size={16} /> : <GraduationCap size={16} />}
-                                    </div>
-                                    {isCiepsFormatActive ? "Formatação CIEPS Ativada" : "Usar formatação CIEPS 2026"}
-                                </button>
-                                <div style={{ flex: 1 }}>
-                                    <p style={{ margin: 0, fontSize: "0.9rem", color: "var(--text-color, inherit)", opacity: 0.85 }}>
-                                        <strong>Padrão Institucional:</strong> Aplica a formatação atualizada e homologada para o CIEPS 2026.
-                                    </p>
-                                </div>
-                            </div>
-                            
-                        </div>
-
-                    </FormSection>
-                    <FormSection
-                        icon={<Sparkles size={18} />}
-                        title="Status e cronograma"
-                        description="Defina quando as inscricoes abrem e fecham, alem da linha do tempo do evento."
-                    >
-                        <StatusScheduleManager
-                            status={status}
-                            setStatus={setStatus}
-                            registrationStartDate={registrationStartDate}
-                            setRegistrationStartDate={setRegistrationStartDate}
-                            registrationEndDate={registrationEndDate}
-                            setRegistrationEndDate={setRegistrationEndDate}
-                            timeLine={timeLine}
-                            setTimeLine={setTimeLine}
-                        />
-                    </FormSection>
-                    <FormSection
-                        icon={<Users size={18} />}
-                        title="Regras e disponibilidade"
-                        description="Defina capacidade, status de inscricao e politica de pagamento."
-                    >
-                        <div className="create-event-grid create-event-grid-compact">
-                            <FieldGroup
-                                id="maxParticipants"
-                                label="Quantidade maxima de participantes"
-                                value={maxParticipants}
-                                onChange={(value) => setMaxParticipants(value === "" ? "" : Number(value))}
-                                required
-                                type="number"
-                                min={1}
-                                placeholder="100"
-                            />
-                            <FieldGroup
-                                id="certificateHours"
-                                label="Carga horaria do certificado"
-                                value={certificateHours}
-                                onChange={setCertificateHours}
-                                placeholder="4 horas"
-                                hint="Opcional agora, obrigatoria para liberar certificados por presenca. Entra na frase: com carga horaria de..."
-                            />
-                        </div>
-
-                        <div className="create-event-toggle-grid">
-                            <ToggleCard
-                                id="isPaid"
-                                checked={isPaid}
-                                onChange={(checked) => {
-                                    setIsPaid(checked);
-                                    if (!checked) {
-                                        setPrice("");
-                                    }
-                                }}
-                                title="Evento pago"
-                                description="Ative para informar o valor de participacao."
-                                icon={<CircleDollarSign size={18} />}
-                            />
-                        </div>
-
-                        {isPaid && (
-                            <div className="create-event-price-panel glass-card">
-                                <FieldGroup
-                                    id="price"
-                                    label="Valor do evento (R$)"
-                                    value={price}
-                                    onChange={(value) => setPrice(value === "" ? "" : Number(value))}
-                                    required={isPaid}
-                                    type="number"
-                                    min={0.01}
-                                    step="0.01"
-                                    placeholder="49.90"
-                                />
-                            </div>
-                        )}
-                    </FormSection>
-
-                    <FormSection
-                        icon={<FileImage size={18} />}
-                        title="Templates do certificado"
-                        description="Indique o template da frente e, se existir, o do verso."
-                    >
-                        <FieldGroup
-                            id="templatePath"
-                            label="Template da frente"
-                            value={templatePath}
-                            onChange={(value) => setTemplatePath(value)}
-                            required
-                            textarea
-                            placeholder="ID ou caminho do arquivo principal"
-                        />
-
-                        <FieldGroup
-                            id="templateVersePath"
-                            label="Template do verso"
-                            value={templateVersePath}
-                            onChange={(value) => setTemplateVersePath(value)}
-                            textarea
-                            hint="Deixe em branco se o certificado nao tiver verso."
-                            placeholder="ID ou caminho do arquivo do verso"
-                        />
-                    </FormSection>
-
-                    <div className="create-event-actions">
-                        <button
-                            type="submit"
-                            className="glass-button glass-button-primary create-event-submit"
-                            disabled={isSubmitting}
-                        >
-                            {isSubmitting ? "Criando evento..." : "Criar evento"}
-                        </button>
-                    </div>
-                </form>
-            </section>
-        </>
-    );
-};
-
-const FeatureCard: React.FC<{
-    icon: React.ReactNode;
-    title: string;
-    description: string;
-}> = ({ icon, title, description }) => {
-    return (
-        <article className="glass-card create-event-feature-card">
-            <div className="create-event-feature-icon">{icon}</div>
-            <h3>{title}</h3>
-            <p>{description}</p>
-        </article>
-    );
-};
-
-const FormSection: React.FC<{
-    icon: React.ReactNode;
-    title: string;
-    description: string;
-    children: React.ReactNode;
-}> = ({ icon, title, description, children }) => {
-    return (
-        <section className="create-event-section">
-            <div className="create-event-section-header">
-                <div className="create-event-section-icon">{icon}</div>
-                <div>
-                    <h3>{title}</h3>
-                    <p>{description}</p>
-                </div>
-            </div>
-
-            <div className="create-event-section-content">{children}</div>
-        </section>
-    );
-};
-
-const FieldGroup: React.FC<{
-    id: string;
-    label: string;
-    value: string | number;
-    onChange: (value: string) => void;
-    placeholder?: string;
-    hint?: string;
-    required?: boolean;
-    textarea?: boolean;
-    type?: React.HTMLInputTypeAttribute;
-    min?: number;
-    step?: string;
-}> = ({
-    id,
-    label,
-    value,
-    onChange,
-    placeholder,
-    hint,
-    required = false,
-    textarea = false,
-    type = "text",
-    min,
-    step,
-}) => {
-        return (
-            <div className="create-event-field">
-                <label htmlFor={id} className="create-event-label">
-                    {label}
-                </label>
-
-                {textarea ? (
-                    <textarea
-                        id={id}
-                        required={required}
-                        className="glass-input create-event-input create-event-textarea"
-                        value={value}
-                        onChange={(e) => onChange(e.target.value)}
-                        placeholder={placeholder}
-                    />
-                ) : (
-                    <input
-                        id={id}
-                        required={required}
-                        className="glass-input create-event-input"
-                        value={value}
-                        onChange={(e) => onChange(e.target.value)}
-                        placeholder={placeholder}
-                        type={type}
-                        min={min}
-                        step={step}
-                    />
-                )}
-
-                {hint && <span className="create-event-hint">{hint}</span>}
-            </div>
-        );
-    };
-
-const ToggleCard: React.FC<{
-    id: string;
-    checked: boolean;
-    onChange: (checked: boolean) => void;
-    title: string;
-    description: string;
-    icon?: React.ReactNode;
-}> = ({ id, checked, onChange, title, description, icon }) => {
-    return (
-        <label className={`create-event-toggle-card glass-card ${checked ? "is-active" : ""}`} htmlFor={id}>
-            <input
-                id={id}
-                type="checkbox"
-                className="create-event-toggle-input"
-                checked={checked}
-                onChange={(e) => onChange(e.target.checked)}
-            />
-
-            <div className="create-event-toggle-header">
-                <div className="create-event-toggle-icon">{icon ?? <ShieldCheck size={18} />}</div>
-                <span className="create-event-toggle-badge">{checked ? "Ativo" : "Inativo"}</span>
-            </div>
-
-            <strong>{title}</strong>
-            <p>{description}</p>
-        </label>
-    );
-};
+/** Envio do arquivo do fundo (mesma rota do v1); devolve o ID para o campo. */
+function EnviarFundo({ aoEnviar, rotulo }: { aoEnviar: (id: string) => void; rotulo: string }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const [st, setSt] = useState<"inicial" | "enviando" | "ok" | "erro">("inicial");
+  const [msg, setMsg] = useState("");
+  const enviar = async (file: File) => {
+    setSt("enviando");
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const r = await fetch("/api/put/uploadCertificateTemplate", { method: "POST", body: fd });
+      const j: { fileId?: string; message?: string } = await r.json().catch(() => ({}));
+      if (!r.ok || !j.fileId) throw new Error(j.message || "Falha no upload do arquivo.");
+      aoEnviar(j.fileId);
+      setSt("ok");
+      setMsg(`Arquivo enviado com sucesso · ID ${j.fileId}`);
+    } catch (e) {
+      setSt("erro");
+      setMsg(e instanceof Error ? e.message : "Falha no upload do arquivo.");
+    }
+  };
+  return (
+    <div className="linha quebra" style={{ gap: 8 }}>
+      <input
+        ref={ref}
+        type="file"
+        hidden
+        accept="image/*,.pdf"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) void enviar(file);
+        }}
+      />
+      <Botao pequeno icone="enviar" ocupado={st === "enviando"} onClick={() => ref.current?.click()}>
+        {st === "enviando" ? "Enviando arquivo…" : rotulo}
+      </Botao>
+      {st === "ok" ? (
+        <span className="pequeno" style={{ color: "var(--ok)" }}>
+          {msg}
+        </span>
+      ) : null}
+      {st === "erro" ? (
+        <span className="pequeno" style={{ color: "var(--perigo)" }}>
+          {msg} <CodigoErro codigo="DADG-ARQ-102" />
+        </span>
+      ) : null}
+    </div>
+  );
+}
