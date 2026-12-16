@@ -1,6 +1,7 @@
 "use client";
 // Peças do sistema visual v2 (mesmas classes da maquete aprovada em izi/clientes/dadg/painel-v2/css).
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import { useEffect, useId, useRef, useState, type ReactNode, type MouseEvent as CliqueReact, type KeyboardEvent as TeclaReact, type ButtonHTMLAttributes, type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import type { NomeIcone } from "./sprite";
 
@@ -345,25 +346,47 @@ export function Situacao({ tipo, children }: { tipo: "ok" | "atencao" | "perigo"
 /** Menu suspenso ancorado num botão "Mais opções". */
 export function MenuMais({ itens, rotulo = "Mais opções", largura = 230 }: { itens: ({ rotulo: string; icone?: NomeIcone; aoClicar?: () => void; href?: string; perigo?: boolean; desabilitado?: boolean; nota?: string } | "-")[]; rotulo?: string; largura?: number }) {
   const [aberto, setAberto] = useState(false);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  // O menu abre em position: fixed (portal no body) para não ser cortado por tabela/caixa com overflow.
+  const posicionar = () => {
+    const r = ref.current?.getBoundingClientRect();
+    if (!r) return;
+    const alturaEstimada = itens.length * 34 + 16;
+    const cabeAbaixo = r.bottom + 4 + alturaEstimada <= window.innerHeight;
+    const top = cabeAbaixo ? r.bottom + 4 : Math.max(8, r.top - 4 - alturaEstimada);
+    const left = Math.min(Math.max(8, r.right - largura), window.innerWidth - largura - 8);
+    setPos({ top, left });
+  };
   useEffect(() => {
     if (!aberto) return;
-    const fora = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setAberto(false);
+    posicionar();
+    const fora = (e: MouseEvent) => {
+      const alvo = e.target as Node;
+      if (!ref.current?.contains(alvo) && !menuRef.current?.contains(alvo)) setAberto(false);
+    };
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setAberto(false);
+    const fechar = () => setAberto(false);
     document.addEventListener("mousedown", fora);
     document.addEventListener("keydown", esc);
+    window.addEventListener("scroll", fechar, true);
+    window.addEventListener("resize", fechar);
     return () => {
       document.removeEventListener("mousedown", fora);
       document.removeEventListener("keydown", esc);
+      window.removeEventListener("scroll", fechar, true);
+      window.removeEventListener("resize", fechar);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aberto]);
   return (
-    <div className="mais-topo" ref={ref} style={{ position: "relative", display: "inline-block" }}>
+    <div className="mais-topo" ref={ref} style={{ position: "relative", display: "inline-block" }} onClick={(e) => e.stopPropagation()}>
       <Botao so pequeno tipo="fantasma" icone="mais" aria-expanded={aberto} aria-haspopup="menu" onClick={() => setAberto((v) => !v)}>
         {rotulo}
       </Botao>
-      {aberto ? (
-        <div className="menu" role="menu" style={{ right: 0, top: "calc(100% + 4px)", width: largura }}>
+      {aberto && pos ? createPortal(
+        <div className="menu" role="menu" ref={menuRef} onClick={(e) => e.stopPropagation()} style={{ position: "fixed", top: pos.top, left: pos.left, width: largura, zIndex: 80 }}>
           {itens.map((it, k) =>
             it === "-" ? (
               <hr key={k} />
@@ -392,7 +415,8 @@ export function MenuMais({ itens, rotulo = "Mais opções", largura = 230 }: { i
               </button>
             ),
           )}
-        </div>
+        </div>,
+        document.body,
       ) : null}
     </div>
   );
