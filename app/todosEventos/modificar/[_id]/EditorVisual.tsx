@@ -197,19 +197,25 @@ export default function EditorVisual({ evento, aoSalvar }: { evento: IEventCerti
             <div className="editor-folha" style={{ transform: `scale(${k})` }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={`/api/v1/admin/events/${evento._id}/template`} alt="Prévia do certificado" className="editor-fundo" />
+              {/* Mesma montagem da página pública do certificado (site, meuCertificado): o estilo do evento
+                  vale DENTRO da moldura de 85%, senão a prévia sai torta e diferente do certificado real. */}
               <div className="editor-camada">
-                <div className="editor-conteudo" style={{ ...estilos.styleContainer }}>
-                  <p style={{ ...libSourceSerif4.style, ...estilos.styleFrontTopperText }}>{topo}</p>
-                  <p style={{ ...libSourceSerif4.style, ...estilos.styleNameText }}>{nome}</p>
-                  <p className="editor-codigo">Código de verificação: {String(evento._id)}</p>
-                  <p style={{ ...libSourceSerif4.style, ...estilos.styleFrontBottomText }}>
-                    {base.split("\n").map((l, i) => (
-                      <React.Fragment key={i}>
-                        {l}
-                        <br />
-                      </React.Fragment>
-                    ))}
-                  </p>
+                <div className="editor-moldura">
+                  <div className="editor-pilha">
+                    <div className="editor-conteudo" style={{ ...estilos.styleContainer }}>
+                      <p style={{ ...libSourceSerif4.style, ...estilos.styleFrontTopperText }}>{topo}</p>
+                      <p style={{ ...libSourceSerif4.style, ...estilos.styleNameText }}>{nome}</p>
+                      <p className="editor-codigo">Código de verificação: {String(evento._id)}</p>
+                      <p style={{ ...libSourceSerif4.style, ...estilos.styleFrontBottomText, whiteSpace: "pre-wrap" }}>
+                        {base.split("\n").map((l, i) => (
+                          <React.Fragment key={i}>
+                            {l}
+                            <br />
+                          </React.Fragment>
+                        ))}
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
