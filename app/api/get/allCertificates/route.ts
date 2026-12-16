@@ -9,11 +9,13 @@ async function GETHandler(request: Request) {
     const page = Number(searchParams.get("page") || "1");
     const limit = Number(searchParams.get("limit") || "60");
     const search = searchParams.get("search") || "";
+    const modelo = (searchParams.get("modelo") || "").slice(0, 120);
 
     const data = await GetAllCertificatesWithPopulateByEventId({
         page,
         limit,
         search,
+        modelo,
     });
 
     return NextResponse.json(data)
