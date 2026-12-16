@@ -1054,6 +1054,15 @@ export const CATALOGO: readonly CodigoDadg[] = [
     "v1": "app/todosEventos/modificar/[_id]/page.tsx:430"
   },
   {
+    "codigo": "DADG-EVT-004",
+    "area": "EVT",
+    "titulo": "Evento com certificados emitidos",
+    "causa": "Mandar o evento para a lixeira levaria junto certificados que os alunos já usam.",
+    "acao": "Arquive o evento (os certificados continuam valendo) ou retire os certificados antes de apagar.",
+    "onde": "Eventos > Apagar",
+    "v1": null
+  },
+  {
     "codigo": "DADG-EVT-101",
     "area": "EVT",
     "titulo": "Lista de eventos não carregou",
@@ -1871,6 +1880,7 @@ export type Codigo =
   | "DADG-EQP-103"
   | "DADG-EVT-001"
   | "DADG-EVT-002"
+  | "DADG-EVT-004"
   | "DADG-EVT-101"
   | "DADG-EVT-102"
   | "DADG-EVT-103"
