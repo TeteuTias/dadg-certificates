@@ -47,9 +47,14 @@ async function GETHandler(request: NextRequest, { params }: RouteParams) {
             return NextResponse.json({ success: false, error: 'Usuário não autenticado' }, { status: 401, headers });
         }
 
+        const { searchParams } = new URL(request.url);
+        const registrations = searchParams.get('view') === 'registrations';
+        if (registrations && staff.role !== 'admin') {
+            return NextResponse.json({ success: false, error: 'Consulta exclusiva de administradores.' }, { status: 403, headers });
+        }
+
         await connectToDatabase();
 
-        const { searchParams } = new URL(request.url);
         const checkedInFilter = searchParams.get('checkedIn');
         const requestedStageId = searchParams.get('stageId');
 
@@ -58,6 +63,15 @@ async function GETHandler(request: NextRequest, { params }: RouteParams) {
             .lean();
         if (!event) {
             return NextResponse.json({ success: false, error: 'Evento não encontrado.' }, { status: 404, headers });
+        }
+
+        // O painel de inscrições precisa de todas as situações, inclusive as que não permitem presença.
+        if (registrations) {
+            const data = await EventParticipant.find({ eventId: new ObjectId(id) })
+                .select('ownerName ownerEmail status cancelledAt checkedIn checkedOut certificateId createdAt attendance.stageId attendance.checkedInAt attendance.checkedOutAt')
+                .sort({ createdAt: -1 })
+                .lean();
+            return NextResponse.json({ success: true, data }, { headers });
         }
 
         const stages = eventStages(event);

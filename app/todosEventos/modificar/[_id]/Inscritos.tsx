@@ -2,13 +2,12 @@
 // Inscritos do evento (antes um modal): busca, filtros por situação e tabela que vira cartões no celular.
 // Cancelar inscrição e registrar presença continuam na Lista de presença.
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import type { IEventParticipant } from "@/lib/models/EventParticipant";
+import { useMemo, useState } from "react";
+import { useInscritos, type Inscrito as P } from "../../useInscritos";
 import { AbasBotao, BotaoLink, Busca, Etiqueta, Icone, MenuMais, Numeros, Paginacao, Segmentado, Tabela, numBR } from "@/components/v2/ui";
 import { ErroCarregar, Esqueleto, Vazio } from "@/components/v2/estados";
 import { useToast } from "@/components/v2/toasts";
 
-type P = IEventParticipant & { _id: string };
 type Filtro = "todas" | "confirmadas" | "pendentes" | "canceladas";
 const POR_PAGINA = 50;
 
@@ -27,28 +26,11 @@ const norm = (v: string) => v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCa
 
 export default function Inscritos({ eventoId, vagas, ehPago }: { eventoId: string; vagas: number; ehPago: boolean }) {
   const toast = useToast();
-  const [lista, setLista] = useState<P[] | null>(null);
-  const [erro, setErro] = useState(false);
+  const { lista, erro, tentarNovamente } = useInscritos(eventoId);
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState<Filtro>("todas");
   const [ordem, setOrdem] = useState<"recentes" | "az">("recentes");
   const [pagina, setPagina] = useState(1);
-
-  const carregar = useCallback(async () => {
-    setErro(false);
-    try {
-      const r = await fetch(`/api/get/events/${eventoId}/participants/`, { cache: "no-store" });
-      if (!r.ok) throw new Error();
-      const d: { data: P[] } = await r.json();
-      setLista(d.data || []);
-    } catch {
-      setErro(true);
-    }
-  }, [eventoId]);
-
-  useEffect(() => {
-    void carregar();
-  }, [carregar]);
 
   const contagem = useMemo(() => {
     const c = { todas: 0, confirmadas: 0, pendentes: 0, canceladas: 0, certificados: 0 };
@@ -68,7 +50,7 @@ export default function Inscritos({ eventoId, vagas, ehPago }: { eventoId: strin
   const totalPaginas = Math.max(1, Math.ceil(linhas.length / POR_PAGINA));
   const pg = Math.min(pagina, totalPaginas);
 
-  if (erro && !lista) return <ErroCarregar titulo="Não foi possível carregar os participantes" texto="O servidor não respondeu. Nenhuma inscrição foi alterada." codigo="DADG-INS-101" aoTentar={carregar} />;
+  if (erro) return <ErroCarregar titulo="Não foi possível carregar os participantes" texto="Nenhuma inscrição foi alterada." codigo="DADG-INS-101" aoTentar={tentarNovamente} />;
   if (!lista) return <Esqueleto texto="Carregando participantes…" linhas={7} />;
   if (!lista.length)
     return (

@@ -139,9 +139,13 @@ test("lançamento manual: com várias etapas a entrada vai para a etapa informad
 
 function participantsRoute(event: Json | null, rows: Json[], role: "admin" | "operator" = "operator") {
   let lastQuery: Json = {};
+  let projection = "";
   const query = (result: Json[]) => {
     const chain = {
-      select: () => chain,
+      select: (fields: string) => {
+        projection = fields;
+        return chain;
+      },
       sort: () => chain,
       lean: async () => result,
     };
@@ -178,8 +182,40 @@ function participantsRoute(event: Json | null, rows: Json[], role: "admin" | "op
       ),
     post: (body: Json) => (route.POST as Handler)({ json: async () => body }, context),
     lastQuery: () => lastQuery,
+    projection: () => projection,
   };
 }
+
+test("inscrições: administrador consulta todas as situações do evento com projeção restrita", async () => {
+  const rows = ["CONFIRMED", "PENDING", "REVIEW", "CANCELLED", undefined].map((status, i) => ({
+    _id: String(i), ownerName: `Participante ${i}`, status,
+  }));
+  const route = participantsRoute(stagedEvent([STAGE_A]), rows, "admin");
+  const response = await route.get("?view=registrations");
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "private, no-store");
+  assert.deepEqual(Object.keys(route.lastQuery()), ["eventId"]);
+  assert.equal(String(route.lastQuery().eventId), EVENT_ID);
+  assert.deepEqual(route.projection().split(" ").sort(), [
+    "ownerName", "ownerEmail", "status", "cancelledAt", "checkedIn", "checkedOut",
+    "certificateId", "createdAt", "attendance.stageId", "attendance.checkedInAt", "attendance.checkedOutAt",
+  ].sort());
+  assert.deepEqual((await response.json()).data, JSON.parse(JSON.stringify(rows)));
+});
+
+test("inscrições: operador não consulta registros administrativos e mantém acesso à presença", async () => {
+  const route = participantsRoute(stagedEvent([STAGE_A]), []);
+  assert.equal((await route.get("?view=registrations")).status, 403);
+  assert.deepEqual(route.lastQuery(), {});
+  assert.equal((await route.get()).status, 200);
+  assert.deepEqual(route.lastQuery().status, { $nin: ["PENDING", "CANCELLED", "REVIEW"] });
+});
+
+test("inscrições: evento inexistente devolve 404 sem buscar participantes", async () => {
+  const route = participantsRoute(null, [], "admin");
+  assert.equal((await route.get("?view=registrations")).status, 404);
+  assert.deepEqual(route.lastQuery(), {});
+});
 
 test("lista de presença devolve CPF mascarado e nunca o CPF, o cifrado ou o código", async () => {
   const t = (hour: number) => new Date(Date.UTC(2026, 10, 1, hour));
