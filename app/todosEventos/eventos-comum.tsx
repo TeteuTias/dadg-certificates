@@ -7,6 +7,7 @@ import type { IEventCertificate } from "@/lib/models/EventCertificateModel";
 import { Botao, Campo, ConfirmarFrase, Dialogo, Entrada, Aviso } from "@/components/v2/ui";
 import { useToast } from "@/components/v2/toasts";
 import { api, erroDe } from "@/lib/v2/api";
+import { dataEvento } from "@/lib/v2/texto-busca";
 
 export type EventoLista = IEventCertificate & { archivedAt?: string | Date };
 
@@ -25,16 +26,9 @@ export function statusEvento(ev: EventoLista): { rotulo: string; tipo: Tipo; cha
   return { rotulo: "Inscrições fechadas", tipo: "atencao", chave: "fechadas" };
 }
 
-const d2 = (d: Date) => d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
-
-/** "16/12 a 18/12/2026", "16/12/2026" ou "Sem etapas". */
+/** "16/12 a 18/12/2026", "16/12/2026" ou "Sem etapas" (fuso de Brasília). */
 export function quandoEvento(ev: IEventCertificate) {
-  const etapas = (ev.statusDetails?.timeLine || []).filter((t) => t.startDate).map((t) => [new Date(t.startDate), new Date(t.endDate || t.startDate)] as const);
-  if (!etapas.length) return "Sem etapas";
-  const ini = new Date(Math.min(...etapas.map(([a]) => a.getTime())));
-  const fim = new Date(Math.max(...etapas.map(([, b]) => b.getTime())));
-  if (ini.toDateString() === fim.toDateString()) return ini.toLocaleDateString("pt-BR");
-  return `${d2(ini)} a ${fim.toLocaleDateString("pt-BR")}`;
+  return dataEvento(ev) || "Sem etapas";
 }
 
 export const moeda = (v?: number) => (typeof v === "number" ? new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v) : "Valor não informado");

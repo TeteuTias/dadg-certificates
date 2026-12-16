@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AbasBotao, Botao, BotaoLink, Busca, Icone, MenuMais, Segmentado, Situacao, Tabela, TopoPagina, numBR } from "@/components/v2/ui";
 import { ErroCarregar, Esqueleto, Vazio } from "@/components/v2/estados";
 import "./eventos.css";
+import { dataOuCriacao } from "@/lib/v2/texto-busca";
 import { quandoEvento, statusEvento, useAcoesEvento, valorEvento, type EventoLista } from "./eventos-comum";
 
 const PAGE_SIZE = 48;
@@ -177,6 +178,7 @@ export default function Page() {
                     {ev.eventName}
                   </Link>
                   <span className="sub">
+                    {dataOuCriacao(ev) ? <b>{dataOuCriacao(ev)} · </b> : null}
                     {ev.eventType} · <span className="mono">ID {String(ev._id)}</span>
                   </span>
                   {ev.eventDescription ? (

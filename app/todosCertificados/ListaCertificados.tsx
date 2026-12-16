@@ -10,6 +10,7 @@ import { BotaoLink, Botao, Confirmar, Entrada, Etiqueta, Icone, MenuMais, Pagina
 import { ErroCarregar, Esqueleto, Vazio } from "@/components/v2/estados";
 import { useToast } from "@/components/v2/toasts";
 import { api, erroDe } from "@/lib/v2/api";
+import { dataOuCriacao } from "@/lib/v2/texto-busca";
 import { CertificateWithLifecycle, formatDateBR, postCertificateAction, revokeConfirmText } from "@/components/certificates/CertificateLifecycleApi";
 
 const PAGE_SIZE = 60;
@@ -48,13 +49,19 @@ export default function ListaCertificados({ filtroInicial = "" }: { filtroInicia
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [excluir, setExcluir] = useState<Cert | null>(null);
 
-  // ?modelo= vem da tela Modelos ("Ver certificados com este modelo").
+  // ?modelo= vem da tela Modelos ("Ver certificados com este modelo"); ?q= vem de links antigos da busca global.
   useEffect(() => {
-    const m = new URLSearchParams(window.location.search).get("modelo") || "";
+    const sp = new URLSearchParams(window.location.search);
+    const m = sp.get("modelo") || "";
+    const q = (sp.get("q") || "").trim();
     setModelo(m);
     setModeloAtivo(m);
+    if (q && !filtroInicial) {
+      setSearchQuery(q);
+      setActiveQuery(q);
+    }
     setPronto(true);
-  }, []);
+  }, [filtroInicial]);
 
   const carregar = useCallback(async () => {
     setLoading(true);
@@ -209,9 +216,15 @@ export default function ListaCertificados({ filtroInicial = "" }: { filtroInicia
               celCls: "cel-titulo",
               celula: (c) => (
                 <>
-                  <Link className="principal" href={`/todosCertificados/modificar/${c._id}`}>
-                    {c.ownerName}
-                  </Link>
+                  {c.revokedAt ? (
+                    <Link className="principal" href={`/todosCertificados/modificar/${c._id}`}>
+                      {c.ownerName}
+                    </Link>
+                  ) : (
+                    <a className="principal" href={`${SITE}${c._id}`} target="_blank" rel="noopener noreferrer" title="Abrir o certificado como o aluno vê (nova aba)">
+                      {c.ownerName}
+                    </a>
+                  )}
                   <span className="sub">{c.ownerEmail}</span>
                 </>
               ),
@@ -221,9 +234,10 @@ export default function ListaCertificados({ filtroInicial = "" }: { filtroInicia
               rotulo: "Evento",
               celula: (c) => (
                 <>
-                  <span className="corta" style={{ display: "block", maxWidth: 220 }}>
+                  <span className="corta" style={{ display: "block", maxWidth: 220 }} title={c.eventName}>
                     {c.eventName}
                   </span>
+                  {dataOuCriacao(c?.eventId) ? <span className="sub">{dataOuCriacao(c?.eventId)}</span> : null}
                   <span className="sub mono" style={{ fontSize: 11 }}>
                     ID {String(c?.eventId?._id ?? "")}
                   </span>

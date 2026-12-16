@@ -2,6 +2,7 @@ import CertificateModel, { ICertificateWithEventPopulate } from "@/lib/models/Ce
 import EventCertificateModel from "@/lib/models/EventCertificateModel";
 import { connectToDatabase } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
+import { filtroPalavras, regexSemAcento } from "@/lib/v2/texto-busca";
 import mongoose from "mongoose";
 
 /** Eventos cujo fundo (frente ou verso) é do modelo buscado, pelo nome na biblioteca ou pelo nome do arquivo. */
@@ -49,11 +50,13 @@ export default async function GetAllCertificatesWithPopulateByEventId(
     const modelo = options.modelo?.trim() || "";
 
     if (rawSearch) {
-        const regex = new RegExp(escapeRegex(rawSearch), "i");
+        const regex = regexSemAcento(rawSearch);
         const certificateFilters: Record<string, unknown>[] = [
             { ownerName: regex },
+            filtroPalavras("ownerName", rawSearch),
             { ownerCpf: regex },
             { eventName: regex },
+            filtroPalavras("eventName", rawSearch),
             { ownerEmail: regex },
             { certificateHours: regex },
             { certificatePath: regex },
@@ -68,8 +71,8 @@ export default async function GetAllCertificatesWithPopulateByEventId(
         }
 
         const eventQuery = ObjectId.isValid(rawSearch)
-            ? { $or: [{ eventName: regex }, { _id: new ObjectId(rawSearch) }] }
-            : { eventName: regex };
+            ? { $or: [filtroPalavras("eventName", rawSearch), { _id: new ObjectId(rawSearch) }] }
+            : filtroPalavras("eventName", rawSearch);
 
         const matchingEvents = await EventCertificateModel.find(eventQuery).select("_id").lean();
         if (matchingEvents.length > 0) {

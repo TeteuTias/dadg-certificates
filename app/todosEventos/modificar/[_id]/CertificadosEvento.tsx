@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { IEventCertificate } from "@/lib/models/EventCertificateModel";
-import { AreaTexto, Aviso, Botao, BotaoLink, Busca, Chave, ConfirmarFrase, Dialogo, Etiqueta, Marcar, Segmentado, Tabela } from "@/components/v2/ui";
+import { AreaTexto, Aviso, Botao, BotaoLink, Busca, Chave, ConfirmarFrase, Dialogo, Etiqueta, Icone, Marcar, Segmentado, Tabela } from "@/components/v2/ui";
 import { ErroCarregar, Esqueleto, Vazio } from "@/components/v2/estados";
 import { useToast } from "@/components/v2/toasts";
 
@@ -32,6 +32,7 @@ const CORES: { k: CorCampo; rotulo: string }[] = [
   { k: "styleFrontBottomText", rotulo: "Texto inferior" },
 ];
 const LOTE = 2000;
+const SITE = "https://www.dadg.com.br/certificados/meuCertificado/";
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const norm = (v: string) => v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const dia = (v: string) => new Intl.DateTimeFormat("pt-BR").format(new Date(v));
@@ -265,7 +266,13 @@ export default function CertificadosEvento({ eventoId, evento }: { eventoId: str
                 const propria = c.styleOverrides?.styleNameText?.color;
                 return (
                   <>
-                    <span className="principal">{c.ownerName}</span>
+                    {c.revokedAt ? (
+                      <span className="principal">{c.ownerName}</span>
+                    ) : (
+                      <a className="principal" href={`${SITE}${c._id}`} target="_blank" rel="noopener noreferrer" title="Abrir o certificado como o aluno vê (nova aba)">
+                        {c.ownerName}
+                      </a>
+                    )}
                     {propria ? (
                       <span className="cor-propria" title={`Cor própria do nome: ${propria}`}>
                         <span className="amostra" style={{ background: propria }} />
@@ -285,6 +292,17 @@ export default function CertificadosEvento({ eventoId, evento }: { eventoId: str
               titulo: "Situação",
               rotulo: "Situação",
               celula: (c) => (c.revokedAt ? <span className="pequeno fraco">{c.purgeAfter ? `apaga de vez em ${dia(c.purgeAfter)}` : "na lixeira"}</span> : <span className="pequeno fraco">ativo</span>),
+            },
+            {
+              titulo: "",
+              cls: "col-acoes",
+              celCls: "col-acoes",
+              celula: (c) =>
+                c.revokedAt ? null : (
+                  <a className="botao botao--fantasma botao--pequeno botao--icone" href={`${SITE}${c._id}`} target="_blank" rel="noopener noreferrer" title="Ver no site" aria-label={`Ver o certificado de ${c.ownerName} no site`}>
+                    <Icone nome="olho" />
+                  </a>
+                ),
             },
           ]}
           rodape={

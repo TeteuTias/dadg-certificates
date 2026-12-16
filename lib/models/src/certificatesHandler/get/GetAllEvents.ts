@@ -2,6 +2,7 @@ import { IEventCertificate } from "@/lib/models/EventCertificateModel";
 import EventCertificateModel from "@/lib/models/EventCertificateModel";
 import { connectToDatabase } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
+import { filtroPalavras, regexSemAcento } from "@/lib/v2/texto-busca";
 
 type GetAllEventsOptions = {
     page?: number;
@@ -17,10 +18,6 @@ export type GetAllEventsResult = {
     hasMore: boolean;
 };
 
-function escapeRegex(value: string) {
-    return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 export default async function GetAllEvents(options: GetAllEventsOptions = {}): Promise<GetAllEventsResult> {
     await connectToDatabase();
 
@@ -32,9 +29,9 @@ export default async function GetAllEvents(options: GetAllEventsOptions = {}): P
     let query: Record<string, unknown> = {};
 
     if (rawSearch) {
-        const regex = new RegExp(escapeRegex(rawSearch), "i");
+        const regex = regexSemAcento(rawSearch);
         const filters: Record<string, unknown>[] = [
-            { eventName: regex },
+            filtroPalavras("eventName", rawSearch),
             { eventDescription: regex },
             { eventType: regex },
         ];

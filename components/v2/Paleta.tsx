@@ -6,7 +6,8 @@ import { Icone } from "./ui";
 import { ACOES_RAPIDAS, type GrupoNav } from "./nav";
 import type { NomeIcone } from "./sprite";
 
-type Item = { grupo: string; titulo: string; sub?: string; href: string; icone: NomeIcone; atalho?: string };
+/** externo: abre em nova aba (certificado como o aluno vê no site). */
+type Item = { grupo: string; titulo: string; sub?: string; href: string; icone: NomeIcone; atalho?: string; externo?: boolean };
 const sem = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 function realce(texto: string, q: string): ReactNode {
@@ -76,7 +77,8 @@ export default function Paleta({ aberta, aoFechar, nav, operador }: { aberta: bo
   if (!aberta) return null;
   const abrir = (i: Item) => {
     aoFechar();
-    router.push(i.href);
+    if (i.externo) window.open(i.href, "_blank", "noopener,noreferrer");
+    else router.push(i.href);
   };
   const grupos = [...new Set(itens.map((i) => i.grupo))];
   let k = -1;
@@ -118,6 +120,7 @@ export default function Paleta({ aberta, aoFechar, nav, operador }: { aberta: bo
                       key={`${i.href}-${meu}`}
                       className={`paleta__item${meu === ativo ? " ativo" : ""}`}
                       href={i.href}
+                      {...(i.externo ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                       onMouseEnter={() => setAtivo(meu)}
                       onClick={(e) => {
                         e.preventDefault();
@@ -133,7 +136,10 @@ export default function Paleta({ aberta, aoFechar, nav, operador }: { aberta: bo
                           ))}
                         </small>
                       ) : i.sub ? (
-                        <small className="corta" style={{ maxWidth: "45%" }}>{i.sub}</small>
+                        <small className="corta" style={{ maxWidth: "50%" }} title={i.sub}>
+                          {i.sub}
+                          {i.externo ? " ↗" : ""}
+                        </small>
                       ) : null}
                     </a>
                   );
