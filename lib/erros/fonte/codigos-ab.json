@@ -1,0 +1,378 @@
+[
+  {
+    "codigo": "DADG-ARQ-102",
+    "area": "ARQ",
+    "titulo": "Envio do arquivo interrompido",
+    "causa": "A conexão caiu no meio do envio do arquivo do certificado; nada foi salvo no armazenamento. Se o armazenamento inteiro não responde, o código é DADG-ARQ-101.",
+    "onde": "certificado-novo--arquivo-falhou",
+    "v1": "app/createCertificate/create/[_id]/page.tsx:1257"
+  },
+  {
+    "codigo": "DADG-CRT-001",
+    "area": "CRT",
+    "titulo": "Certificado não restaurado: inscrito já tem outro",
+    "causa": "Restaurar um certificado de quem já tem outro certificado ativo no mesmo evento.",
+    "onde": "evento-certificados--restaurar-parcial",
+    "v1": "app/todosEventos/modificar/[_id]/EventCertificatesModal.tsx:195"
+  },
+  {
+    "codigo": "DADG-CRT-101",
+    "area": "CRT",
+    "titulo": "Falha ao calcular quem pode receber",
+    "causa": "Erro do servidor ao contar presenças e certificados existentes antes de liberar.",
+    "onde": "presenca-lista--liberar-erro",
+    "v1": "app/todosEventos/[id]/presenca/page.tsx:283"
+  },
+  {
+    "codigo": "DADG-CRT-102",
+    "area": "CRT",
+    "titulo": "Lote de liberação interrompido",
+    "causa": "Erro do servidor ao criar um certificado do lote de liberação pela presença.",
+    "onde": "presenca-lista--liberar-falhou",
+    "v1": "app/todosEventos/[id]/presenca/page.tsx:286"
+  },
+  {
+    "codigo": "DADG-CRT-103",
+    "area": "CRT",
+    "titulo": "Certificados do evento não carregaram",
+    "causa": "A consulta dos certificados do evento falhou no servidor.",
+    "onde": "evento-certificados--erro",
+    "v1": "app/todosEventos/modificar/[_id]/EventCertificatesModal.tsx:99"
+  },
+  {
+    "codigo": "DADG-CRT-104",
+    "area": "CRT",
+    "titulo": "Ação em lote parou no meio",
+    "causa": "Erro do servidor durante a ação em lote (trocar cor, texto, excluir ou restaurar); parte dos certificados já foi alterada.",
+    "onde": "evento-certificados--falhou",
+    "v1": "app/todosEventos/modificar/[_id]/EventCertificatesModal.tsx:188"
+  },
+  {
+    "codigo": "DADG-CRT-105",
+    "area": "CRT",
+    "titulo": "Falha de conexão na ação em lote",
+    "causa": "Sem resposta do servidor ao aplicar a ação em lote (rede ou tempo esgotado).",
+    "onde": "evento-certificados--sem-conexao",
+    "v1": "app/todosEventos/modificar/[_id]/EventCertificatesModal.tsx:198"
+  },
+  {
+    "codigo": "DADG-CRT-106",
+    "area": "CRT",
+    "titulo": "Lista de certificados não carregou",
+    "causa": "A consulta da lista de certificados (com filtros) falhou no servidor.",
+    "onde": "certificados--erro",
+    "v1": ""
+  },
+  {
+    "codigo": "DADG-CRT-107",
+    "area": "CRT",
+    "titulo": "Ação feita, lista não recarregou",
+    "causa": "Excluir ou restaurar deu certo, mas a nova consulta da lista falhou.",
+    "onde": "certificados--erro-acao",
+    "v1": "app/todosCertificados/[search]/page.tsx:193"
+  },
+  {
+    "codigo": "DADG-CRT-108",
+    "area": "CRT",
+    "titulo": "Excluir ou restaurar falhou",
+    "causa": "O servidor recusou ou não respondeu ao excluir ou restaurar um certificado.",
+    "onde": "certificados--erro-restaurar",
+    "v1": "app/todosCertificados/[search]/page.tsx:193"
+  },
+  {
+    "codigo": "DADG-CRT-109",
+    "area": "CRT",
+    "titulo": "Certificado não carregou",
+    "causa": "A leitura do certificado falhou no servidor.",
+    "onde": "certificado--erro",
+    "v1": "app/todosCertificados/modificar/[_id]/page.tsx:143"
+  },
+  {
+    "codigo": "DADG-CRT-110",
+    "area": "CRT",
+    "titulo": "Certificado não salvo",
+    "causa": "O servidor recusou ou não respondeu ao salvar os campos do certificado.",
+    "onde": "certificado--falhou",
+    "v1": "app/todosCertificados/modificar/[_id]/page.tsx:255"
+  },
+  {
+    "codigo": "DADG-CRT-111",
+    "area": "CRT",
+    "titulo": "Certificado sem evento",
+    "causa": "Excluir, restaurar ou salvar cores em um certificado cujo evento foi apagado ou não existe.",
+    "onde": "certificado--erro-acao",
+    "v1": "app/todosCertificados/modificar/[_id]/page.tsx:292"
+  },
+  {
+    "codigo": "DADG-EMI-001",
+    "area": "EMI",
+    "titulo": "Certificado duplicado",
+    "causa": "Já existe certificado deste CPF neste evento (o servidor recusa criar outro).",
+    "onde": "certificado-novo--falhou",
+    "v1": ""
+  },
+  {
+    "codigo": "DADG-EMI-002",
+    "area": "EMI",
+    "titulo": "Planilha inválida",
+    "causa": "O arquivo não é .xlsx nem .csv, está vazio, corrompido ou sem a linha de cabeçalhos.",
+    "onde": "certificados-planilha--planilha-invalida, certificados-frente-verso--planilha-invalida",
+    "v1": "app/createCertificate/create/[_id]/page.tsx:804, app/createCertificate/create/[_id]/page.tsx:1398"
+  },
+  {
+    "codigo": "DADG-EMI-003",
+    "area": "EMI",
+    "titulo": "ID de arquivo inválido",
+    "causa": "O campo Arquivo do certificado recebeu um texto que não é um ID gerado pelo envio (upload).",
+    "onde": "certificados-planilha--passo-3-avisos",
+    "v1": "app/createCertificate/create/[_id]/page.tsx:792"
+  },
+  {
+    "codigo": "DADG-EMI-004",
+    "area": "EMI",
+    "titulo": "Planilha grande demais",
+    "causa": "Planilha com mais de 5 MB na emissão frente e verso.",
+    "onde": "certificados-frente-verso--planilha-grande",
+    "v1": "app/createCertificate/create/[_id]/page.tsx:1398"
+  },
+  {
+    "codigo": "DADG-EMI-101",
+    "area": "EMI",
+    "titulo": "Evento da emissão não carregou",
+    "causa": "O evento escolhido não existe ou a leitura falhou ao abrir Emitir certificados.",
+    "onde": "certificado-novo--erro",
+    "v1": "app/createCertificate/create/[_id]/page.tsx:272"
+  },
+  {
+    "codigo": "DADG-EMI-102",
+    "area": "EMI",
+    "titulo": "Falha ao criar certificados da planilha",
+    "causa": "Erro do servidor ao gravar o lote da planilha; nada é criado (o lote é desfeito).",
+    "onde": "certificados-planilha--falhou",
+    "v1": "app/createCertificate/create/[_id]/page.tsx:951"
+  },
+  {
+    "codigo": "DADG-EMI-103",
+    "area": "EMI",
+    "titulo": "Lote frente e verso interrompido",
+    "causa": "Erro do servidor ao gerar um certificado do lote frente e verso; os já criados continuam.",
+    "onde": "certificados-frente-verso--falhou",
+    "v1": "app/createCertificate/create/[_id]/page.tsx:1553"
+  },
+  {
+    "codigo": "DADG-EMI-104",
+    "area": "EMI",
+    "titulo": "Falha ao criar o certificado",
+    "causa": "Erro interno ou tempo esgotado ao gravar um certificado avulso.",
+    "onde": "certificado-novo--erro-servidor",
+    "v1": "app/createCertificate/create/[_id]/page.tsx:201"
+  },
+  {
+    "codigo": "DADG-EVT-001",
+    "area": "EVT",
+    "titulo": "Evento duplicado",
+    "causa": "Já existe evento com o mesmo nome e as mesmas datas (validação do servidor ao criar).",
+    "onde": "evento-novo--falhou",
+    "v1": "app/criarEvento/page.tsx:159"
+  },
+  {
+    "codigo": "DADG-EVT-002",
+    "area": "EVT",
+    "titulo": "Status e cronograma recusados",
+    "causa": "Período de inscrição termina depois do início da primeira etapa (validação do servidor ao salvar status/cronograma).",
+    "onde": "evento-configuracoes--falhou",
+    "v1": "app/todosEventos/modificar/[_id]/page.tsx:430"
+  },
+  {
+    "codigo": "DADG-EVT-101",
+    "area": "EVT",
+    "titulo": "Lista de eventos não carregou",
+    "causa": "A consulta de eventos falhou ou passou do tempo no servidor.",
+    "onde": "eventos--erro",
+    "v1": ""
+  },
+  {
+    "codigo": "DADG-EVT-102",
+    "area": "EVT",
+    "titulo": "Evento não carregou",
+    "causa": "A leitura do evento (resumo ou configurações) falhou no servidor.",
+    "onde": "evento--erro, evento-configuracoes--erro",
+    "v1": "app/todosEventos/modificar/[_id]/page.tsx:220"
+  },
+  {
+    "codigo": "DADG-EVT-103",
+    "area": "EVT",
+    "titulo": "Falha do servidor ao salvar campos do evento",
+    "causa": "Erro interno ou tempo esgotado ao gravar os campos do evento.",
+    "onde": "evento-configuracoes--erro-servidor",
+    "v1": "app/todosEventos/modificar/[_id]/page.tsx:373"
+  },
+  {
+    "codigo": "DADG-INS-001",
+    "area": "INS",
+    "titulo": "CPF já inscrito",
+    "causa": "Adicionar sem QR Code com um CPF que já tem inscrição no evento.",
+    "onde": "presenca-lista--novo-sem-qr-erro",
+    "v1": ""
+  },
+  {
+    "codigo": "DADG-INS-101",
+    "area": "INS",
+    "titulo": "Inscritos não carregaram",
+    "causa": "A consulta das inscrições do evento falhou no servidor.",
+    "onde": "evento-inscritos--erro",
+    "v1": ""
+  },
+  {
+    "codigo": "DADG-INS-102",
+    "area": "INS",
+    "titulo": "Falha ao adicionar participante",
+    "causa": "Erro do servidor ou da conexão ao criar a inscrição com presença pelo Adicionar sem QR Code.",
+    "onde": "presenca-lista--novo-sem-qr-falhou",
+    "v1": "app/todosEventos/[id]/presenca/page.tsx:459"
+  },
+  {
+    "codigo": "DADG-MOD-101",
+    "area": "MOD",
+    "titulo": "Estilos do editor visual não salvos",
+    "causa": "Falha do servidor ao gravar os estilos (JSON) do evento.",
+    "onde": "editor-visual--falhou",
+    "v1": "app/todosEventos/modificar/[_id]/page.tsx:1117"
+  },
+  {
+    "codigo": "DADG-PAG-030",
+    "area": "PAG",
+    "titulo": "Pagamento aprovado depois do prazo",
+    "causa": "O Mercado Pago aprovou o pagamento depois que o pedido tinha expirado; a inscrição precisa de decisão manual.",
+    "onde": "pagamentos",
+    "v1": "app/event-payments/page.tsx:60"
+  },
+  {
+    "codigo": "DADG-PAG-031",
+    "area": "PAG",
+    "titulo": "Valor pago diferente do evento",
+    "causa": "O valor aprovado no Mercado Pago não bate com o valor da inscrição.",
+    "onde": "pagamentos",
+    "v1": "app/event-payments/page.tsx:60"
+  },
+  {
+    "codigo": "DADG-PAG-130",
+    "area": "PAG",
+    "titulo": "Cobranças não carregaram",
+    "causa": "A consulta das cobranças do evento falhou no servidor.",
+    "onde": "pagamentos--erro",
+    "v1": "app/event-payments/page.tsx:36, app/api/v1/admin/event-payments/route.ts:1"
+  },
+  {
+    "codigo": "DADG-PAG-131",
+    "area": "PAG",
+    "titulo": "Conciliação indisponível",
+    "causa": "A consulta ao Mercado Pago (conferir pedido) não respondeu: tempo esgotado ou serviço fora do ar. Credencial inválida tem código próprio, DADG-PAG-103.",
+    "onde": "pagamentos--conciliacao-indisponivel",
+    "v1": "app/event-payments/page.tsx:36, app/api/v1/events/[id]/payments/[orderId]/reconcile/route.ts:1"
+  },
+  {
+    "codigo": "DADG-PAG-132",
+    "area": "PAG",
+    "titulo": "Aviso do Mercado Pago não chegou",
+    "causa": "O webhook de pagamento não foi recebido ou falhou ao processar; o pedido ficou sem atualização.",
+    "onde": "pagamentos--webhook",
+    "v1": "app/api/events/webhook/route.ts:1"
+  },
+  {
+    "codigo": "DADG-PRE-001",
+    "area": "PRE",
+    "titulo": "Aluno sem inscrição",
+    "causa": "O QR Code é de um aluno que não tem inscrição neste evento.",
+    "onde": "presenca-lista--leitor-sem-inscricao",
+    "v1": "app/todosEventos/[id]/presenca/page.tsx:164"
+  },
+  {
+    "codigo": "DADG-PRE-002",
+    "area": "PRE",
+    "titulo": "Inscrição não confirmada",
+    "causa": "A inscrição existe, mas ainda não foi confirmada (pagamento pendente, em revisão ou expirado).",
+    "onde": "presenca-lista--leitor-nao-confirmada",
+    "v1": "app/todosEventos/[id]/presenca/page.tsx:166"
+  },
+  {
+    "codigo": "DADG-PRE-003",
+    "area": "PRE",
+    "titulo": "Saída sem entrada",
+    "causa": "Leitura no modo Saída de quem não tem entrada registrada nesta etapa.",
+    "onde": "presenca-lista--leitor-entrada-pendente",
+    "v1": "app/todosEventos/[id]/presenca/page.tsx:180"
+  },
+  {
+    "codigo": "DADG-PRE-004",
+    "area": "PRE",
+    "titulo": "Câmera indisponível",
+    "causa": "O navegador negou a permissão da câmera ou o aparelho não tem câmera disponível.",
+    "onde": "presenca-lista--leitor-camera",
+    "v1": "app/todosEventos/[id]/presenca/page.tsx:224"
+  },
+  {
+    "codigo": "DADG-PRE-101",
+    "area": "PRE",
+    "titulo": "Eventos da presença não carregaram",
+    "causa": "A consulta dos eventos com cronograma falhou no servidor.",
+    "onde": "presenca--erro",
+    "v1": "app/presenca/page.tsx:65"
+  },
+  {
+    "codigo": "DADG-PRE-102",
+    "area": "PRE",
+    "titulo": "Presença não registrada",
+    "causa": "O servidor recebeu a leitura do QR Code, mas não gravou a presença (erro interno).",
+    "onde": "presenca-lista--leitor-nao-registrada",
+    "v1": "app/todosEventos/[id]/presenca/page.tsx:193"
+  },
+  {
+    "codigo": "DADG-PRE-103",
+    "area": "PRE",
+    "titulo": "Falha de conexão no leitor",
+    "causa": "Sem resposta do servidor ao validar o QR Code (rede caiu ou tempo esgotado).",
+    "onde": "presenca-lista--leitor-conexao",
+    "v1": "app/todosEventos/[id]/presenca/page.tsx:197"
+  },
+  {
+    "codigo": "DADG-PRE-104",
+    "area": "PRE",
+    "titulo": "Lista de presença não carregou",
+    "causa": "A consulta dos participantes e presenças da etapa falhou no servidor.",
+    "onde": "presenca-lista--erro",
+    "v1": ""
+  },
+  {
+    "codigo": "DADG-PRE-105",
+    "area": "PRE",
+    "titulo": "Ação da linha não gravada",
+    "causa": "Entrada ou saída manual, remover presença ou cancelar inscrição falhou no servidor.",
+    "onde": "presenca-lista--linha-estados",
+    "v1": "app/todosEventos/[id]/presenca/page.tsx:576"
+  },
+  {
+    "codigo": "DADG-SIS-110",
+    "area": "SIS",
+    "titulo": "Histórico não carregou",
+    "causa": "A consulta do histórico de modificações falhou no servidor.",
+    "onde": "historico--erro",
+    "v1": ""
+  },
+  {
+    "codigo": "DADG-VIN-101",
+    "area": "VIN",
+    "titulo": "Decisão em grupo salva pela metade",
+    "causa": "Ao aprovar, rejeitar ou revogar vários pedidos de uma vez, parte das gravações falhou no servidor.",
+    "onde": "vinculos--erro-grupo",
+    "v1": "app/certificate-claims/page.tsx:75"
+  },
+  {
+    "codigo": "DADG-VIN-102",
+    "area": "VIN",
+    "titulo": "Pedidos de vínculo não carregaram",
+    "causa": "A consulta das solicitações de vínculo falhou no servidor.",
+    "onde": "vinculos--erro",
+    "v1": "app/certificate-claims/page.tsx:75"
+  }
+]

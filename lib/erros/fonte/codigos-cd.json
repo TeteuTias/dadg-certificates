@@ -1,0 +1,947 @@
+[
+  {
+    "codigo": "DADG-AVI-001",
+    "area": "AVI",
+    "titulo": "Nenhuma coordenadoria selecionada",
+    "causa": "Tentou enviar o aviso sem marcar destinatário.",
+    "acao": "Marque ao menos uma coordenadoria em Para quem.",
+    "onde": "Avisos",
+    "v1": "Botão travado, sem explicação"
+  },
+  {
+    "codigo": "DADG-AVI-002",
+    "area": "AVI",
+    "titulo": "Assunto do aviso vazio",
+    "causa": "O campo Assunto ficou em branco.",
+    "acao": "Escreva o assunto.",
+    "onde": "Avisos",
+    "v1": "Assunto obrigatório."
+  },
+  {
+    "codigo": "DADG-AVI-003",
+    "area": "AVI",
+    "titulo": "Mensagem do aviso vazia",
+    "causa": "O corpo do aviso ficou em branco.",
+    "acao": "Escreva a mensagem.",
+    "onde": "Avisos",
+    "v1": "Mensagem obrigatória."
+  },
+  {
+    "codigo": "DADG-AVI-101",
+    "area": "AVI",
+    "titulo": "Falha no envio do aviso",
+    "causa": "O servidor de e-mail não aceitou o lote.",
+    "acao": "Tente de novo. Se repetir, veja Integrações > E-mail.",
+    "onde": "Avisos (toast)",
+    "v1": "Falha ao enviar."
+  },
+  {
+    "codigo": "DADG-AVI-102",
+    "area": "AVI",
+    "titulo": "Coordenadoria recusou o aviso",
+    "causa": "A caixa de destino recusou (cheia ou inexistente).",
+    "acao": "Confira o e-mail da coordenadoria em Configurações > Coordenadorias.",
+    "onde": "Avisos > Envios",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-AVI-103",
+    "area": "AVI",
+    "titulo": "Envios não carregaram",
+    "causa": "O servidor não respondeu ao listar os envios.",
+    "acao": "Recarregue. Se repetir, veja a situação do servidor em Manutenção.",
+    "onde": "Avisos > Envios",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-AVI-104",
+    "area": "AVI",
+    "titulo": "Envio agendado não cancelado",
+    "causa": "O envio já tinha começado ou o servidor não respondeu.",
+    "acao": "Atualize a lista e veja se o envio já saiu.",
+    "onde": "Avisos > Envios",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-OUV-001",
+    "area": "OUV",
+    "titulo": "Andamento inválido",
+    "causa": "O andamento enviado não é Recebida, Em análise, Respondida ou Encerrada.",
+    "acao": "Recarregue a página e escolha de novo.",
+    "onde": "Ouvidoria (detalhe)",
+    "v1": "Andamento inválido."
+  },
+  {
+    "codigo": "DADG-OUV-002",
+    "area": "OUV",
+    "titulo": "Respondida sem resposta pública",
+    "causa": "Marcou Respondida com a resposta pública vazia.",
+    "acao": "Escreva a resposta pública ou escolha outro andamento.",
+    "onde": "Ouvidoria (detalhe)",
+    "v1": "Para marcar como respondida, escreva a resposta pública."
+  },
+  {
+    "codigo": "DADG-OUV-003",
+    "area": "OUV",
+    "titulo": "Resposta longa demais",
+    "causa": "A resposta pública passou de 4.000 caracteres.",
+    "acao": "Encurte a resposta.",
+    "onde": "Ouvidoria (detalhe)",
+    "v1": "Resposta passou de 4000 caracteres."
+  },
+  {
+    "codigo": "DADG-OUV-004",
+    "area": "OUV",
+    "titulo": "Anotação longa demais",
+    "causa": "A anotação interna passou de 2.000 caracteres.",
+    "acao": "Encurte a anotação.",
+    "onde": "Ouvidoria (detalhe)",
+    "v1": "Anotação passou de 2000 caracteres."
+  },
+  {
+    "codigo": "DADG-OUV-005",
+    "area": "OUV",
+    "titulo": "Manifestação não encontrada",
+    "causa": "Protocolo errado ou manifestação apagada.",
+    "acao": "Confira o protocolo na lista.",
+    "onde": "Ouvidoria",
+    "v1": "Manifestação não encontrada."
+  },
+  {
+    "codigo": "DADG-OUV-006",
+    "area": "OUV",
+    "titulo": "Sem permissão na ouvidoria",
+    "causa": "O papel da pessoa não inclui Ouvidoria.",
+    "acao": "Peça o papel em Equipe e acessos.",
+    "onde": "Ouvidoria",
+    "v1": "Não autorizado"
+  },
+  {
+    "codigo": "DADG-OUV-101",
+    "area": "OUV",
+    "titulo": "Fila da ouvidoria não carregou",
+    "causa": "O servidor não respondeu ao listar as manifestações.",
+    "acao": "Recarregue. Se repetir, veja Manutenção.",
+    "onde": "Ouvidoria",
+    "v1": "Falha de conexão."
+  },
+  {
+    "codigo": "DADG-OUV-102",
+    "area": "OUV",
+    "titulo": "Resposta não salva",
+    "causa": "A conexão caiu ao salvar a resposta ou o andamento.",
+    "acao": "Tente de novo; o texto continua na tela.",
+    "onde": "Ouvidoria (toast)",
+    "v1": "Falha de conexão."
+  },
+  {
+    "codigo": "DADG-OUV-103",
+    "area": "OUV",
+    "titulo": "Anexo indisponível",
+    "causa": "O arquivo do anexo não está no armazenamento.",
+    "acao": "Peça o arquivo de novo a quem enviou; veja Integrações > Armazenamento.",
+    "onde": "Ouvidoria (detalhe)",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-BLG-001",
+    "area": "BLG",
+    "titulo": "Sem acesso ao blog",
+    "causa": "O papel da pessoa não inclui Blog.",
+    "acao": "Peça o papel em Equipe e acessos.",
+    "onde": "Blog",
+    "v1": "Acesso negado"
+  },
+  {
+    "codigo": "DADG-BLG-002",
+    "area": "BLG",
+    "titulo": "Endereço da publicação repetido",
+    "causa": "Outra publicação já usa esse endereço (slug).",
+    "acao": "Troque o endereço.",
+    "onde": "Blog > Editor",
+    "v1": "Erro genérico ao salvar"
+  },
+  {
+    "codigo": "DADG-BLG-003",
+    "area": "BLG",
+    "titulo": "Publicação sem título",
+    "causa": "Tentou salvar sem título.",
+    "acao": "Escreva o título.",
+    "onde": "Blog > Editor",
+    "v1": "Título obrigatório"
+  },
+  {
+    "codigo": "DADG-BLG-004",
+    "area": "BLG",
+    "titulo": "Publicação não encontrada",
+    "causa": "Link errado ou publicação apagada.",
+    "acao": "Volte ao Blog e procure pelo título.",
+    "onde": "Blog > Editor",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-BLG-101",
+    "area": "BLG",
+    "titulo": "Publicações não carregaram",
+    "causa": "O servidor não respondeu ao listar.",
+    "acao": "Recarregue.",
+    "onde": "Blog",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-BLG-102",
+    "area": "BLG",
+    "titulo": "Publicação não excluída",
+    "causa": "O servidor não respondeu ao excluir.",
+    "acao": "Tente de novo.",
+    "onde": "Blog (toast)",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-BLG-103",
+    "area": "BLG",
+    "titulo": "Publicação não carregou",
+    "causa": "O servidor não respondeu ao abrir a publicação.",
+    "acao": "Recarregue.",
+    "onde": "Blog > Editor",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-BLG-104",
+    "area": "BLG",
+    "titulo": "Publicação não salva",
+    "causa": "A conexão caiu ao salvar.",
+    "acao": "Tente de novo; o texto continua na tela.",
+    "onde": "Blog > Editor (toast)",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-BLG-105",
+    "area": "BLG",
+    "titulo": "Comentário não moderado",
+    "causa": "O servidor não respondeu ao ocultar ou aprovar.",
+    "acao": "Tente de novo.",
+    "onde": "Blog > Comentários (toast)",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-BLG-106",
+    "area": "BLG",
+    "titulo": "Comentários não carregaram",
+    "causa": "O servidor não respondeu ao listar.",
+    "acao": "Recarregue.",
+    "onde": "Blog > Comentários",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-CFG-001",
+    "area": "CFG",
+    "titulo": "CNPJ inválido",
+    "causa": "Os dígitos do CNPJ não conferem.",
+    "acao": "Digite os 14 números do CNPJ.",
+    "onde": "Configurações > Organização",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-CFG-002",
+    "area": "CFG",
+    "titulo": "Cor sem contraste",
+    "causa": "O texto branco não fica legível sobre a cor escolhida.",
+    "acao": "Escolha uma cor mais escura.",
+    "onde": "Configurações > Organização",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-CFG-003",
+    "area": "CFG",
+    "titulo": "Vigência invertida",
+    "causa": "O fim do cargo ou da gestão é antes do início.",
+    "acao": "Corrija as datas.",
+    "onde": "Configurações > Gestão do ano",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-CFG-004",
+    "area": "CFG",
+    "titulo": "Períodos sobrepostos",
+    "causa": "Dois períodos letivos ocupam as mesmas datas.",
+    "acao": "Ajuste o fim de um ou o início do outro.",
+    "onde": "Configurações > Períodos letivos",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-CFG-005",
+    "area": "CFG",
+    "titulo": "Logo recusada",
+    "causa": "Arquivo acima de 2 MB ou fora de PNG e SVG.",
+    "acao": "Envie PNG ou SVG com até 2 MB.",
+    "onde": "Configurações > Organização",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-CFG-101",
+    "area": "CFG",
+    "titulo": "Configuração indisponível",
+    "causa": "Não deu para ler a configuração no servidor.",
+    "acao": "Recarregue. O site continua como estava.",
+    "onde": "Configurações",
+    "v1": "Erro ao carregar configuração"
+  },
+  {
+    "codigo": "DADG-CFG-102",
+    "area": "CFG",
+    "titulo": "Configuração não salva",
+    "causa": "O servidor não respondeu ao salvar.",
+    "acao": "Tente de novo.",
+    "onde": "Configurações (toast)",
+    "v1": "Falha ao salvar"
+  },
+  {
+    "codigo": "DADG-CFG-103",
+    "area": "CFG",
+    "titulo": "Backup falhou",
+    "causa": "A cópia de segurança da noite não terminou.",
+    "acao": "Rode Fazer backup agora; se falhar de novo, veja o log do servidor com o código.",
+    "onde": "Configurações > Manutenção",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-MAIL-101",
+    "area": "MAIL",
+    "titulo": "Servidor de e-mail recusou o login",
+    "causa": "Usuário ou senha do SMTP errados, ou senha trocada sem atualizar aqui.",
+    "acao": "Atualize a credencial do SMTP e teste a conexão.",
+    "onde": "Configurações > Integrações e E-mail",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-MAIL-102",
+    "area": "MAIL",
+    "titulo": "Remetente não autorizado",
+    "causa": "O domínio do remetente não tem SPF ou DKIM válidos.",
+    "acao": "Corrija o DNS do domínio e envie o teste de novo.",
+    "onde": "Configurações > E-mail",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-PAG-101",
+    "area": "PAG",
+    "titulo": "Webhook do Mercado Pago com assinatura inválida",
+    "causa": "O segredo do webhook no painel não é o mesmo cadastrado no Mercado Pago.",
+    "acao": "Copie o segredo de novo no Mercado Pago e cole em Integrações; depois teste a conexão.",
+    "onde": "Configurações > Integrações",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-PAG-102",
+    "area": "PAG",
+    "titulo": "Pagamento não encontrado na conciliação",
+    "causa": "O ID da sessão não existe na operadora.",
+    "acao": "Confira o ID no comprovante do candidato.",
+    "onde": "CLAM > Ferramentas",
+    "v1": "Sessão não encontrada"
+  },
+  {
+    "codigo": "DADG-PAG-103",
+    "area": "PAG",
+    "titulo": "Credencial do Mercado Pago inválida",
+    "causa": "Token de acesso vencido ou revogado.",
+    "acao": "Gere um token novo no Mercado Pago e troque em Integrações.",
+    "onde": "Configurações > Integrações",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-ARQ-101",
+    "area": "ARQ",
+    "titulo": "Armazenamento de arquivos sem resposta",
+    "causa": "O serviço que guarda PDFs, imagens e anexos não respondeu.",
+    "acao": "Teste a conexão em Integrações; se falhar, veja a situação do serviço.",
+    "onde": "Configurações > Integrações",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-AUT-101",
+    "area": "AUT",
+    "titulo": "Login do DADG sem resposta",
+    "causa": "O serviço de login não respondeu.",
+    "acao": "Teste a conexão em Integrações; quem já está dentro continua.",
+    "onde": "Configurações > Integrações",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-USR-001",
+    "area": "USR",
+    "titulo": "CPF inválido",
+    "causa": "Os dígitos do CPF não conferem.",
+    "acao": "Confira os 11 números.",
+    "onde": "Usuários > Perfil",
+    "v1": "CPF inválido"
+  },
+  {
+    "codigo": "DADG-USR-002",
+    "area": "USR",
+    "titulo": "E-mail já cadastrado",
+    "causa": "Já existe perfil com esse e-mail.",
+    "acao": "Abra o perfil existente em vez de criar outro.",
+    "onde": "Usuários > Criar usuário",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-USR-004",
+    "area": "USR",
+    "titulo": "Perfil não encontrado",
+    "causa": "Link errado ou perfil apagado pelo aluno.",
+    "acao": "Volte a Usuários e busque pelo nome ou CPF.",
+    "onde": "Usuários > Perfil",
+    "v1": "Perfil não encontrado"
+  },
+  {
+    "codigo": "DADG-USR-101",
+    "area": "USR",
+    "titulo": "Perfis não carregaram",
+    "causa": "O servidor não respondeu ao listar.",
+    "acao": "Recarregue.",
+    "onde": "Usuários",
+    "v1": "Erro ao carregar"
+  },
+  {
+    "codigo": "DADG-USR-102",
+    "area": "USR",
+    "titulo": "Perfil não carregou",
+    "causa": "O servidor não respondeu ao abrir o perfil.",
+    "acao": "Recarregue.",
+    "onde": "Usuários > Perfil",
+    "v1": "Erro ao carregar"
+  },
+  {
+    "codigo": "DADG-USR-103",
+    "area": "USR",
+    "titulo": "Perfil não salvo",
+    "causa": "A conexão caiu ao salvar a correção.",
+    "acao": "Tente de novo; a correção continua na tela.",
+    "onde": "Usuários > Perfil (toast)",
+    "v1": "Erro ao salvar"
+  },
+  {
+    "codigo": "DADG-USR-104",
+    "area": "USR",
+    "titulo": "Convite não enviado",
+    "causa": "O perfil foi criado, mas o e-mail do convite falhou.",
+    "acao": "Use Reenviar convite no perfil.",
+    "onde": "Usuários (toast)",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-EQP-001",
+    "area": "EQP",
+    "titulo": "Último administrador",
+    "causa": "Tentou tirar o papel do único administrador restante.",
+    "acao": "Dê o papel Administrador a outra pessoa antes.",
+    "onde": "Equipe e acessos",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-EQP-002",
+    "area": "EQP",
+    "titulo": "Pessoa já tem acesso",
+    "causa": "O e-mail do convite já está na equipe.",
+    "acao": "Troque o papel na lista em vez de convidar.",
+    "onde": "Equipe e acessos > Convidar",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-EQP-101",
+    "area": "EQP",
+    "titulo": "Equipe não carregou",
+    "causa": "O login do DADG não respondeu.",
+    "acao": "Recarregue; ninguém perde acesso.",
+    "onde": "Equipe e acessos",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-EQP-102",
+    "area": "EQP",
+    "titulo": "Papel não mudou",
+    "causa": "O login do DADG não aceitou a troca de papel.",
+    "acao": "Tente de novo.",
+    "onde": "Equipe e acessos (toast)",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-CLM-001",
+    "area": "CLM",
+    "titulo": "Campos obrigatórios do processo",
+    "causa": "Título, abertura ou encerramento em branco.",
+    "acao": "Preencha os campos marcados.",
+    "onde": "CLAM > Novo processo",
+    "v1": "Preencha os campos obrigatórios."
+  },
+  {
+    "codigo": "DADG-CLM-002",
+    "area": "CLM",
+    "titulo": "Encerramento antes da abertura",
+    "causa": "As datas de inscrição estão invertidas.",
+    "acao": "Corrija as datas.",
+    "onde": "CLAM > Novo processo",
+    "v1": "O encerramento precisa ser depois da abertura."
+  },
+  {
+    "codigo": "DADG-CLM-003",
+    "area": "CLM",
+    "titulo": "Datas do processo vazias",
+    "causa": "Abertura ou encerramento apagados.",
+    "acao": "Informe as duas datas.",
+    "onde": "CLAM > Processo",
+    "v1": "Informe a abertura e o encerramento."
+  },
+  {
+    "codigo": "DADG-CLM-004",
+    "area": "CLM",
+    "titulo": "Dados do processo inválidos",
+    "causa": "Título, período ou limites fora do permitido.",
+    "acao": "Confira os campos marcados.",
+    "onde": "CLAM > Processo",
+    "v1": "Confira o título, o período e os limites do processo."
+  },
+  {
+    "codigo": "DADG-CLM-005",
+    "area": "CLM",
+    "titulo": "Capacidade abaixo das vagas ocupadas",
+    "causa": "A capacidade ficou menor que as inscrições pagas ou reservadas.",
+    "acao": "Use uma capacidade igual ou maior que as vagas ocupadas.",
+    "onde": "CLAM > Processo",
+    "v1": "CAPACITY_BELOW_ALLOCATED"
+  },
+  {
+    "codigo": "DADG-CLM-006",
+    "area": "CLM",
+    "titulo": "Liga ou período da prova não informados",
+    "causa": "Faltou escolher a liga (ou nome e sigla) ou as datas da prova.",
+    "acao": "Preencha a liga e o período da prova.",
+    "onde": "CLAM > Ligas e provas",
+    "v1": "Selecione a liga ou informe nome e sigla, além do período da prova."
+  },
+  {
+    "codigo": "DADG-CLM-007",
+    "area": "CLM",
+    "titulo": "Fim da prova antes do início",
+    "causa": "O horário de fim é igual ou anterior ao de início.",
+    "acao": "Corrija o horário da prova.",
+    "onde": "CLAM > Ligas e provas",
+    "v1": "INVALID_EXAM"
+  },
+  {
+    "codigo": "DADG-CLM-008",
+    "area": "CLM",
+    "titulo": "Liga fora do catálogo oficial",
+    "causa": "A liga escolhida saiu do catálogo da CLAM.",
+    "acao": "Escolha outra liga ou use Liga avulsa.",
+    "onde": "CLAM > Ligas e provas",
+    "v1": "A liga selecionada não existe mais no catálogo oficial."
+  },
+  {
+    "codigo": "DADG-CLM-009",
+    "area": "CLM",
+    "titulo": "Liga sem dados válidos",
+    "causa": "Nome ou sigla da liga avulsa inválidos.",
+    "acao": "Confira nome e sigla.",
+    "onde": "CLAM > Ligas e provas",
+    "v1": "INVALID_ACADEMIC_LEAGUE"
+  },
+  {
+    "codigo": "DADG-CLM-010",
+    "area": "CLM",
+    "titulo": "Liga ou sigla repetida",
+    "causa": "A liga ou a sigla já está no processo.",
+    "acao": "Edite a existente em vez de adicionar outra.",
+    "onde": "CLAM > Ligas e provas",
+    "v1": "Esta liga ou sigla já foi adicionada ao processo."
+  },
+  {
+    "codigo": "DADG-CLM-011",
+    "area": "CLM",
+    "titulo": "Sigla inválida",
+    "causa": "A sigla tem mais de 30 caracteres ou símbolos não aceitos.",
+    "acao": "Use letras, números, hífen ou sublinhado.",
+    "onde": "CLAM > Ligas e provas",
+    "v1": "INVALID_EXAM_ACRONYM"
+  },
+  {
+    "codigo": "DADG-CLM-012",
+    "area": "CLM",
+    "titulo": "Faixa de preço inválida",
+    "causa": "Quantidade fora de 1 a 4 ou valor zero.",
+    "acao": "Corrija a faixa.",
+    "onde": "CLAM > Preços",
+    "v1": "Erro ao salvar faixas"
+  },
+  {
+    "codigo": "DADG-CLM-013",
+    "area": "CLM",
+    "titulo": "Sem faixa de 1 liga",
+    "causa": "Nenhuma faixa salva; as inscrições ficam bloqueadas.",
+    "acao": "Salve ao menos a faixa de 1 liga.",
+    "onde": "CLAM > Preços",
+    "v1": "Nenhuma faixa cadastrada"
+  },
+  {
+    "codigo": "DADG-CLM-014",
+    "area": "CLM",
+    "titulo": "Questões abaixo das notas",
+    "causa": "O total de questões é menor que notas já lançadas.",
+    "acao": "Aumente as questões ou corrija as notas.",
+    "onde": "CLAM > Relatórios",
+    "v1": "QUESTION_COUNT_BELOW_SCORES"
+  },
+  {
+    "codigo": "DADG-CLM-015",
+    "area": "CLM",
+    "titulo": "Sigla da prova repetida ou inválida",
+    "causa": "Duas provas com a mesma sigla, ou sigla vazia.",
+    "acao": "Deixe cada sigla única.",
+    "onde": "CLAM > Relatórios",
+    "v1": "DUPLICATE_OR_INVALID_ACRONYM"
+  },
+  {
+    "codigo": "DADG-CLM-016",
+    "area": "CLM",
+    "titulo": "Data de prova inválida",
+    "causa": "Dia da prova fora do período do processo.",
+    "acao": "Corrija a data.",
+    "onde": "CLAM > Relatórios",
+    "v1": "INVALID_REPORT_DATES"
+  },
+  {
+    "codigo": "DADG-CLM-017",
+    "area": "CLM",
+    "titulo": "Vagas inválidas",
+    "causa": "Vagas vazias, zero ou com casas decimais.",
+    "acao": "Use número inteiro maior que zero.",
+    "onde": "CLAM > Relatórios",
+    "v1": "INVALID_REPORT_SETTINGS"
+  },
+  {
+    "codigo": "DADG-CLM-018",
+    "area": "CLM",
+    "titulo": "Matrícula repetida bloqueia notas",
+    "causa": "A mesma matrícula aparece em duas inscrições.",
+    "acao": "Corrija o cadastro do aluno em Usuários.",
+    "onde": "CLAM > Relatórios",
+    "v1": "Matrículas duplicadas: a importação será bloqueada."
+  },
+  {
+    "codigo": "DADG-CLM-019",
+    "area": "CLM",
+    "titulo": "Prévia vencida",
+    "causa": "Os dados mudaram depois da prévia.",
+    "acao": "Envie o arquivo de novo.",
+    "onde": "CLAM > Relatórios > Importar",
+    "v1": "IMPORT_PREVIEW_STALE"
+  },
+  {
+    "codigo": "DADG-CLM-020",
+    "area": "CLM",
+    "titulo": "Planilha com fórmulas",
+    "causa": "Há células com fórmula no arquivo.",
+    "acao": "Cole somente os valores e envie de novo.",
+    "onde": "CLAM > Relatórios > Importar",
+    "v1": "IMPORT_FORMULA_NOT_ALLOWED"
+  },
+  {
+    "codigo": "DADG-CLM-021",
+    "area": "CLM",
+    "titulo": "Matrícula não está como texto",
+    "causa": "A coluna de matrícula está como número e perde zeros.",
+    "acao": "Formate a coluna como Texto.",
+    "onde": "CLAM > Relatórios > Importar",
+    "v1": "IMPORT_IDENTIFIER_MUST_BE_TEXT"
+  },
+  {
+    "codigo": "DADG-CLM-022",
+    "area": "CLM",
+    "titulo": "Arquivo de outro processo",
+    "causa": "A planilha foi gerada para outro processo seletivo.",
+    "acao": "Baixe o modelo deste processo.",
+    "onde": "CLAM > Relatórios > Importar",
+    "v1": "IMPORT_WRONG_PROCESS"
+  },
+  {
+    "codigo": "DADG-CLM-023",
+    "area": "CLM",
+    "titulo": "Colunas inválidas",
+    "causa": "Cabeçalho diferente do modelo.",
+    "acao": "Use o modelo desta página.",
+    "onde": "CLAM > Relatórios > Importar",
+    "v1": "INVALID_IMPORT_HEADERS"
+  },
+  {
+    "codigo": "DADG-CLM-024",
+    "area": "CLM",
+    "titulo": "Planilha vazia",
+    "causa": "O arquivo não tem linhas de dados.",
+    "acao": "Preencha o modelo e envie de novo.",
+    "onde": "CLAM > Relatórios > Importar",
+    "v1": "EMPTY_IMPORT"
+  },
+  {
+    "codigo": "DADG-CLM-025",
+    "area": "CLM",
+    "titulo": "Arquivo não é .xlsx válido",
+    "causa": "Formato errado ou arquivo corrompido.",
+    "acao": "Salve como Excel .xlsx.",
+    "onde": "CLAM > Relatórios > Importar",
+    "v1": "INVALID_XLSX"
+  },
+  {
+    "codigo": "DADG-CLM-026",
+    "area": "CLM",
+    "titulo": "Arquivo grande demais",
+    "causa": "Mais de 10 MB ou de 50 mil linhas.",
+    "acao": "Divida o arquivo.",
+    "onde": "CLAM > Relatórios > Importar",
+    "v1": "Limite: arquivo de 10 MB e 50 mil linhas."
+  },
+  {
+    "codigo": "DADG-CLM-027",
+    "area": "CLM",
+    "titulo": "Linhas com erro na prévia",
+    "causa": "Alguma linha tem nota ou matrícula inválida.",
+    "acao": "Corrija as linhas listadas e envie de novo.",
+    "onde": "CLAM > Relatórios > Importar",
+    "v1": "Corrija os erros indicados antes de confirmar."
+  },
+  {
+    "codigo": "DADG-CLM-028",
+    "area": "CLM",
+    "titulo": "Processo não encontrado",
+    "causa": "Link errado ou processo excluído.",
+    "acao": "Volte à CLAM; o que foi excluído há menos de 7 dias está na Lixeira.",
+    "onde": "CLAM > Processo",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-CLM-101",
+    "area": "CLM",
+    "titulo": "Processo não criado",
+    "causa": "O servidor não respondeu ao criar.",
+    "acao": "Tente de novo.",
+    "onde": "CLAM (toast)",
+    "v1": "Falha ao criar processo"
+  },
+  {
+    "codigo": "DADG-CLM-102",
+    "area": "CLM",
+    "titulo": "Processos não carregaram",
+    "causa": "O servidor não respondeu ao listar.",
+    "acao": "Recarregue.",
+    "onde": "CLAM",
+    "v1": "Falha ao carregar processos"
+  },
+  {
+    "codigo": "DADG-CLM-103",
+    "area": "CLM",
+    "titulo": "Processo não carregou",
+    "causa": "O servidor não respondeu ao abrir.",
+    "acao": "Recarregue.",
+    "onde": "CLAM > Processo",
+    "v1": "Falha ao carregar processo"
+  },
+  {
+    "codigo": "DADG-CLM-104",
+    "area": "CLM",
+    "titulo": "Processo não salvo",
+    "causa": "O servidor não respondeu ao salvar.",
+    "acao": "Tente de novo.",
+    "onde": "CLAM > Processo (toast)",
+    "v1": "Falha ao salvar"
+  },
+  {
+    "codigo": "DADG-CLM-105",
+    "area": "CLM",
+    "titulo": "Ligas não carregaram",
+    "causa": "O servidor não respondeu ao listar as ligas.",
+    "acao": "Recarregue.",
+    "onde": "CLAM > Ligas e provas",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-CLM-106",
+    "area": "CLM",
+    "titulo": "Catálogo de ligas indisponível",
+    "causa": "O catálogo oficial não respondeu.",
+    "acao": "Use Liga avulsa ou tente mais tarde.",
+    "onde": "CLAM > Ligas e provas",
+    "v1": "Não foi possível carregar o catálogo de ligas."
+  },
+  {
+    "codigo": "DADG-CLM-107",
+    "area": "CLM",
+    "titulo": "Liga não removida",
+    "causa": "O servidor não respondeu ao remover.",
+    "acao": "Tente de novo.",
+    "onde": "CLAM > Ligas e provas (toast)",
+    "v1": "Falha ao apagar liga."
+  },
+  {
+    "codigo": "DADG-CLM-108",
+    "area": "CLM",
+    "titulo": "Liga não salva",
+    "causa": "O servidor não respondeu ao salvar a liga.",
+    "acao": "Tente de novo.",
+    "onde": "CLAM > Ligas e provas (toast)",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-CLM-109",
+    "area": "CLM",
+    "titulo": "Faixas não carregaram",
+    "causa": "O servidor não respondeu ao listar os preços.",
+    "acao": "Recarregue.",
+    "onde": "CLAM > Preços",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-CLM-110",
+    "area": "CLM",
+    "titulo": "Preços não salvos",
+    "causa": "O servidor não respondeu ao salvar a tabela.",
+    "acao": "Tente de novo; a tabela anterior continua valendo.",
+    "onde": "CLAM > Preços (toast)",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-CLM-111",
+    "area": "CLM",
+    "titulo": "Consulta de pagamento falhou",
+    "causa": "A operadora não respondeu a tempo.",
+    "acao": "Tente de novo em alguns minutos.",
+    "onde": "CLAM > Ferramentas",
+    "v1": "Falha ao consultar pagamento"
+  },
+  {
+    "codigo": "DADG-CLM-112",
+    "area": "CLM",
+    "titulo": "Área de relatórios não preparada",
+    "causa": "A estrutura de relatórios não foi aplicada no banco.",
+    "acao": "O responsável pelo sistema aplica a preparação.",
+    "onde": "CLAM > Relatórios",
+    "v1": "A preparação da área de relatórios ainda precisa ser aplicada."
+  },
+  {
+    "codigo": "DADG-CLM-113",
+    "area": "CLM",
+    "titulo": "Relatórios não carregaram",
+    "causa": "O servidor não respondeu.",
+    "acao": "Recarregue.",
+    "onde": "CLAM > Relatórios",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-CLM-114",
+    "area": "CLM",
+    "titulo": "Dias, vagas e questões não salvos",
+    "causa": "O servidor não respondeu ao salvar.",
+    "acao": "Tente de novo.",
+    "onde": "CLAM > Relatórios (toast)",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-CLM-115",
+    "area": "CLM",
+    "titulo": "Processo não excluído",
+    "causa": "O servidor não respondeu ao excluir.",
+    "acao": "Tente de novo.",
+    "onde": "CLAM (toast)",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-CLM-116",
+    "area": "CLM",
+    "titulo": "Importação falhou no servidor",
+    "causa": "O arquivo foi aceito, mas o servidor parou ao gravar.",
+    "acao": "Envie de novo; nada foi gravado pela metade.",
+    "onde": "CLAM > Relatórios > Importar",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-PRD-001",
+    "area": "PRD",
+    "titulo": "Endereço de e-mail já existe",
+    "causa": "Já há uma caixa com esse endereço.",
+    "acao": "Escolha outro endereço ou use a caixa existente.",
+    "onde": "Produtos DADG > E-mail",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-PRD-002",
+    "area": "PRD",
+    "titulo": "Pessoa já usa o CRM",
+    "causa": "O e-mail já é usuário do CRM.",
+    "acao": "Troque o papel na lista.",
+    "onde": "Produtos DADG > CRM WhatsApp",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-PRD-003",
+    "area": "PRD",
+    "titulo": "Cota acima do espaço livre",
+    "causa": "A cota pedida passa do espaço livre do plano.",
+    "acao": "Escolha uma cota menor ou libere espaço.",
+    "onde": "Produtos DADG > E-mail",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-PRD-101",
+    "area": "PRD",
+    "titulo": "CRM sem resposta",
+    "causa": "O CRM em crm.dadg.com.br não respondeu.",
+    "acao": "Abra o CRM direto; se não abrir, veja a situação do servidor.",
+    "onde": "Produtos DADG > CRM WhatsApp",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-PRD-102",
+    "area": "PRD",
+    "titulo": "Servidor de e-mail sem resposta",
+    "causa": "O servidor das caixas @dadg.com.br não respondeu.",
+    "acao": "Tente mais tarde; as mensagens não se perdem.",
+    "onde": "Produtos DADG > E-mail",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-PRD-103",
+    "area": "PRD",
+    "titulo": "WhatsApp desconectado",
+    "causa": "O número saiu da sessão (celular sem internet ou desconectado).",
+    "acao": "Leia o QR Code de novo no CRM.",
+    "onde": "Produtos DADG > CRM WhatsApp",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-PRD-104",
+    "area": "PRD",
+    "titulo": "Senha não redefinida",
+    "causa": "O CRM ou o servidor de e-mail não aceitou a troca.",
+    "acao": "Tente de novo.",
+    "onde": "Produtos DADG (toast)",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-SIS-004",
+    "area": "SIS",
+    "titulo": "Página não encontrada",
+    "causa": "Link errado ou página que mudou de lugar.",
+    "acao": "Volte e procure pelo menu ou pela busca.",
+    "onde": "Ajuda > Artigo e qualquer link quebrado",
+    "v1": null
+  },
+  {
+    "codigo": "DADG-SIS-101",
+    "area": "SIS",
+    "titulo": "Servidor não respondeu",
+    "causa": "O servidor do painel não respondeu a tempo.",
+    "acao": "Recarregue em alguns minutos.",
+    "onde": "Dashboard e telas sem código próprio",
+    "v1": null
+  }
+]
