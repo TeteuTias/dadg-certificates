@@ -1,0 +1,4 @@
+/* Lista de eventos: descrição em uma linha no computador, solta no celular. */
+.desc-evento{display:block;max-width:420px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--texto-3)}
+.sub .mono{font-size:11px}
+@media (max-width:899px){.desc-evento{white-space:normal;max-width:none}}
