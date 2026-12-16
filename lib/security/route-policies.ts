@@ -143,6 +143,22 @@ export const API_ROUTE_MAP: RouteConfig[] = [
   admin("^/api/v1/settings$", "PUT"),
   admin("^/api/v1/test$"),
 
+  // Painel v2 (só administrador). Cada handler ainda confere o papel e devolve { codigo, mensagem }.
+  admin("^/api/v2/(busca|contadores|dashboard)$", "GET"),
+  admin("^/api/v2/lixeira$", "GET"),
+  admin("^/api/v2/lixeira$", "POST"),
+  admin("^/api/v2/lixeira/(restaurar|apagar|esvaziar)$", "POST"),
+  admin("^/api/v2/rascunhos/[a-z0-9:_-]{1,80}$"),
+  admin("^/api/v2/liberacao/[0-9a-fA-F]{24}$", "GET"),
+  admin("^/api/v2/liberacao/[0-9a-fA-F]{24}$", "POST"),
+  admin("^/api/v2/modelos(/[0-9a-fA-F]{24})?$"),
+  admin("^/api/v2/assinaturas(/[0-9a-fA-F]{24})?$"),
+  admin("^/api/v2/equipe(/[0-9]{6,30})?$"),
+  admin("^/api/v2/usuarios/convite$", "POST"),
+  admin("^/api/v2/produtos/(crm|email)(/[A-Za-z0-9._@-]{1,120})?(/senha)?$"),
+  admin("^/api/v2/configuracoes(/testar)?$"),
+  admin("^/api/v2/conferencia$", "POST"),
+
   publicGet("^/api/public/certificates/[0-9a-fA-F]{24}/pdf$"),
   // Leitura pública preservada.
   publicGet("^/api/v1/certificates/[^/]+/(download|scan|template)$"),
@@ -195,7 +211,7 @@ export const API_ROUTE_MAP: RouteConfig[] = [
   operator("^/presenca$"),
   operator("^/todosEventos/[0-9a-fA-F]{24}/presenca$"),
   admin("^/$"),
-  admin("^/(certificate-claims|ouvidoria|createCertificate|criarEvento|historicoDeModificacoes|Avisos|todosCertificados|todosEventos|Silvio|configuracoes|usuarios)(/.*)?$"),
+  admin("^/(certificate-claims|ouvidoria|createCertificate|criarEvento|historicoDeModificacoes|Avisos|todosCertificados|todosEventos|Silvio|configuracoes|usuarios|dashboard|modelos|lixeira|equipe|codigos-de-erro|produtos)(/.*)?$"),
   admin("^/teste$"),
   admin("^/Silvio\\.png$"),
 ];

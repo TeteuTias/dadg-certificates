@@ -2,6 +2,7 @@
 // Resposta da API: { codigo, mensagem, requestId } (e "error" com a mesma mensagem, para as telas antigas).
 // Log: uma linha com o código e o requestId; nunca dados pessoais nem segredos.
 import { CATALOGO, type Codigo, type CodigoDadg } from "./catalogo";
+export type { Codigo, CodigoDadg };
 
 const PORCODIGO = new Map(CATALOGO.map((c) => [c.codigo, c]));
 
