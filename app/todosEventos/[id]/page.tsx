@@ -4,13 +4,12 @@
 import Link from "next/link";
 import { use, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { IEventParticipant } from "@/lib/models/EventParticipant";
+import { useInscritos } from "../useInscritos";
 import { Aviso, Botao, BotaoLink, Cartao, Icone, MenuMais, Numeros, Situacao, Tabela, TopoPagina, numBR } from "@/components/v2/ui";
 import { ErroCarregar, Esqueleto, NaoEncontrado } from "@/components/v2/estados";
 import { useToast } from "@/components/v2/toasts";
 import { AbasEvento, statusEvento, useAcoesEvento, valorEvento, type EventoLista } from "../eventos-comum";
 
-type P = IEventParticipant & { _id: string };
 const hm = (d: Date) => d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 const dm = (d: Date) => d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
 
@@ -19,7 +18,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
   const toast = useToast();
   const [evento, setEvento] = useState<EventoLista | null>(null);
-  const [inscritos, setInscritos] = useState<P[] | null>(null);
+  const { lista: inscritos, erro: erroInscritos, tentarNovamente } = useInscritos(id);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<"nao" | "falha" | null>(null);
   const acoes = useAcoesEvento(() => router.push("/todosEventos"));
@@ -34,10 +33,6 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
       const d: { data: EventoLista } = await r.json();
       if (!d.data) return setErro("nao");
       setEvento(d.data);
-      fetch(`/api/get/events/${id}/participants/`, { cache: "no-store" })
-        .then((x) => (x.ok ? x.json() : { data: [] }))
-        .then((x: { data: P[] }) => setInscritos(x.data || []))
-        .catch(() => setInscritos([]));
     } catch {
       setErro("falha");
     } finally {
@@ -88,6 +83,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
   const comCert = ativos.filter((p) => p.certificateId).length;
   const presentesAgora = atual ? ativos.filter((p) => p.attendance?.some((a) => String(a.stageId) === String(atual.id) && a.checkedInAt)).length : 0;
   const vagas = evento.maxParticipants || 0;
+  const total = inscritos ? ativos.length : evento.registrationCount;
   const recentes = [...ativos].sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()).slice(0, 3);
   const minimo = evento.minAttendancePercent ?? 100;
 
@@ -121,10 +117,10 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
       <div className="pilha pilha--6">
         <Numeros
           itens={[
-            { rotulo: "Inscritos", valor: <>{numBR(inscritos ? ativos.length : evento.registrationCount || 0)} <small>/ {numBR(vagas)}</small></>, nota: `${numBR(Math.max(0, vagas - (inscritos ? ativos.length : evento.registrationCount || 0)))} vagas livres` },
-            { rotulo: "Presentes agora", valor: atual ? numBR(presentesAgora) : "-", nota: atual ? `${atual.description || "etapa"}, ${hm(atual.ini)} às ${hm(atual.fim)}` : "nenhuma etapa acontecendo" },
+            { rotulo: "Inscritos", valor: <>{total == null ? "—" : numBR(total)} <small>/ {numBR(vagas)}</small></>, nota: total == null ? "vagas livres indisponíveis" : `${numBR(Math.max(0, vagas - total))} vagas livres` },
+            { rotulo: "Presentes agora", valor: atual && inscritos ? numBR(presentesAgora) : "—", nota: atual ? `${atual.description || "etapa"}, ${hm(atual.ini)} às ${hm(atual.fim)}` : "nenhuma etapa acontecendo" },
             { rotulo: "Etapas", valor: numBR(etapas.length), nota: `presença mínima ${minimo}%` },
-            { rotulo: "Certificados", valor: numBR(comCert), nota: terminou ? "evento encerrado" : ultima ? `liberar após ${dm(ultima.fim)} às ${hm(ultima.fim)}` : "sem etapas" },
+            { rotulo: "Certificados", valor: inscritos ? numBR(comCert) : "—", nota: terminou ? "evento encerrado" : ultima ? `liberar após ${dm(ultima.fim)} às ${hm(ultima.fim)}` : "sem etapas" },
           ]}
         />
         <div className="colunas">
@@ -160,8 +156,10 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
                 </p>
               )}
             </Cartao>
-            <Cartao titulo="Últimas inscrições" acoes={<Link className="pequeno apoio" href={`/todosEventos/modificar/${id}?aba=inscritos`}>Ver os {numBR(ativos.length)}</Link>}>
-              {inscritos === null ? (
+            <Cartao titulo="Últimas inscrições" acoes={<Link className="pequeno apoio" href={`/todosEventos/modificar/${id}?aba=inscritos`}>Ver todos</Link>}>
+              {erroInscritos ? (
+                <ErroCarregar titulo="Não foi possível carregar as inscrições" texto="Tente novamente para atualizar a lista e os indicadores." codigo="DADG-INS-101" aoTentar={tentarNovamente} />
+              ) : inscritos === null ? (
                 <p className="pequeno fraco">Carregando…</p>
               ) : recentes.length ? (
                 <Tabela

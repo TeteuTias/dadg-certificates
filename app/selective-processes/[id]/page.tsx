@@ -51,7 +51,7 @@ function SelectionProcessDetail() {
   const aba = ABAS[useSearchParams().get("aba") || ""] || "Visão geral";
   const toast = useToast();
 
-  const [process, setProcess] = useState<Processo | null>(null);
+  const [processo, setProcesso] = useState<Processo | null>(null);
   const [processForm, setProcessForm] = useState({ title: "", registrationStartDate: "", registrationEndDate: "", maxExamsPerApplication: "", maxCapacity: "" });
   const [loading, setLoading] = useState(true);
   const [erroCarregar, setErroCarregar] = useState<{ msg: string; codigo: string | null; naoAchou?: boolean } | null>(null);
@@ -102,7 +102,7 @@ function SelectionProcessDetail() {
       try {
         const d = await clamApi<{ data?: Processo | null }>(`${BASE}/${pId}`, {}, ["Falha ao carregar processo.", "DADG-CLM-103"]);
         const loaded = d.data || null;
-        setProcess(loaded);
+        setProcesso(loaded);
         if (loaded) {
           setProcessForm({
             title: tituloProcesso(loaded),
@@ -143,7 +143,7 @@ function SelectionProcessDetail() {
 
   // ---------- dados do processo ----------
   const salvarProcesso = async () => {
-    if (!process) return;
+    if (!processo) return;
     setErroProc(null);
     if (!processForm.registrationStartDate || !processForm.registrationEndDate) {
       setErroProc({ campo: "datas", msg: "Informe a abertura e o encerramento das inscrições.", codigo: "DADG-CLM-003" });
@@ -170,8 +170,8 @@ function SelectionProcessDetail() {
     }
     setSalvandoProc(true);
     try {
-      await clamApi(`${BASE}/${process.id}`, { method: "PUT", json: payload }, ["Não foi possível salvar o processo.", "DADG-CLM-104"]);
-      await load(process.id, true);
+      await clamApi(`${BASE}/${processo.id}`, { method: "PUT", json: payload }, ["Não foi possível salvar o processo.", "DADG-CLM-104"]);
+      await load(processo.id, true);
       toast.ok("Configurações do processo salvas.", "As novas datas já valem no site da CLAM.");
     } catch (e) {
       const c = erroCru(e);
@@ -186,7 +186,7 @@ function SelectionProcessDetail() {
 
   // ---------- ligas ----------
   const salvarLiga = async (form: FormLiga, editId: string | null, setErro: (e: ErroLiga) => void) => {
-    if (!process) return false;
+    if (!processo) return false;
     setErro(null);
     const dates = {
       examStartDate: form.examStartDate ? new Date(form.examStartDate).toISOString() : null,
@@ -202,9 +202,9 @@ function SelectionProcessDetail() {
     }
     setSavingExam(true);
     try {
-      if (editId) await clamApi(`${BASE}/${process.id}/exams/${editId}`, { method: "PUT", json: payload }, ["Falha ao editar liga.", "DADG-CLM-108"]);
-      else await clamApi(`${BASE}/${process.id}/exams`, { method: "POST", json: payload }, ["Falha ao criar liga.", "DADG-CLM-108"]);
-      await loadExams(process.id);
+      if (editId) await clamApi(`${BASE}/${processo.id}/exams/${editId}`, { method: "PUT", json: payload }, ["Falha ao editar liga.", "DADG-CLM-108"]);
+      else await clamApi(`${BASE}/${processo.id}/exams`, { method: "POST", json: payload }, ["Falha ao criar liga.", "DADG-CLM-108"]);
+      await loadExams(processo.id);
       const nome = form.source === "catalog" ? catalog.find((l) => l._id === form.academicLeagueId)?.acronym || "A liga" : form.acronym.trim().toUpperCase();
       toast.ok("Liga salva.", `${nome} ${editId ? "foi atualizada" : "entrou no processo"}, com prova em ${periodoProva(dates.examStartDate!, dates.examEndDate!)}.`);
       return true;
@@ -236,14 +236,14 @@ function SelectionProcessDetail() {
   };
 
   const removerLiga = async () => {
-    if (!process || !confirmDeleteExam) return;
+    if (!processo || !confirmDeleteExam) return;
     const ex = confirmDeleteExam;
     setRemovendo(true);
     try {
-      await clamApi(`${BASE}/${process.id}/exams/${ex.id}`, { method: "DELETE" }, ["Falha ao apagar liga.", "DADG-CLM-107"]);
+      await clamApi(`${BASE}/${processo.id}/exams/${ex.id}`, { method: "DELETE" }, ["Falha ao apagar liga.", "DADG-CLM-107"]);
       setConfirmDeleteExam(null);
       if (editingExam?.id === ex.id) setEditingExam(null);
-      await loadExams(process.id);
+      await loadExams(processo.id);
       toast.ok("Liga apagada", `${ex.acronym || ex.name} saiu do processo.`);
     } catch (e) {
       setConfirmDeleteExam(null);
@@ -255,14 +255,14 @@ function SelectionProcessDetail() {
 
   // ---------- reconciliar ----------
   const reconciliar = async () => {
-    if (!process || !paymentSessionId.trim()) return;
+    if (!processo || !paymentSessionId.trim()) return;
     const sessao = paymentSessionId.trim();
     setReconciling(true);
     setResultado(null);
     try {
       const d = await clamApi<{ data?: { verdict?: string } }>(`/api/admin/selective-processes/payments/${encodeURIComponent(sessao)}/reconcile`, { method: "POST" }, ["Falha ao consultar pagamento.", "DADG-CLM-111"]);
       setResultado({ ok: true, sessao, veredito: String(d.data?.verdict || "") });
-      await load(process.id, true);
+      await load(processo.id, true);
       toast.ok("Pagamento consultado e situação reconciliada.");
     } catch (e) {
       const ea = erroDe(e);
@@ -273,12 +273,12 @@ function SelectionProcessDetail() {
   };
 
   // ---------- tela ----------
-  const paidCount = process?.paidCount ?? 0;
-  const remainingCapacity = process?.remainingCapacity ?? Math.max((process?.maxCapacity ?? 0) - paidCount, 0);
-  const ocupadas = paidCount + (process?.reservedCount ?? 0);
-  const titulo = process ? tituloProcesso(process) : "Processo seletivo";
+  const paidCount = processo?.paidCount ?? 0;
+  const remainingCapacity = processo?.remainingCapacity ?? Math.max((processo?.maxCapacity ?? 0) - paidCount, 0);
+  const ocupadas = paidCount + (processo?.reservedCount ?? 0);
+  const titulo = processo ? tituloProcesso(processo) : "Processo seletivo";
 
-  if (loading && !process)
+  if (loading && !processo)
     return (
       <div className="pagina">
         <TopoPagina titulo="Processo seletivo" trilha={[["Painel", "/"], ["CLAM", "/selective-processes"], ["Processo"]]} semLinha />
@@ -286,7 +286,7 @@ function SelectionProcessDetail() {
         <Esqueleto texto="Carregando processo…" numeros={aba === "Visão geral" ? 4 : 0} />
       </div>
     );
-  if (erroCarregar && !process)
+  if (erroCarregar && !processo)
     return (
       <div className="pagina">
         <TopoPagina titulo="Processo seletivo" trilha={[["Painel", "/"], ["CLAM", "/selective-processes"], ["Processo"]]} />
@@ -297,7 +297,7 @@ function SelectionProcessDetail() {
         )}
       </div>
     );
-  if (!process) return null;
+  if (!processo) return null;
 
   const visibleCatalog = catalog.filter((league) => `${league.acronym} ${league.name}`.toLocaleLowerCase("pt-BR").includes(catalogSearch.trim().toLocaleLowerCase("pt-BR")));
 
@@ -431,7 +431,7 @@ function SelectionProcessDetail() {
         <Numeros
           compacto
           itens={[
-            { rotulo: "Capacidade", valor: numBR(process.maxCapacity ?? 0) },
+            { rotulo: "Capacidade", valor: numBR(processo.maxCapacity ?? 0) },
             { rotulo: "Pagamentos confirmados", valor: numBR(paidCount) },
             { rotulo: "Vagas restantes", valor: numBR(remainingCapacity) },
             { rotulo: "Ligas", valor: numBR(exams.length) },
@@ -476,12 +476,12 @@ function SelectionProcessDetail() {
                 </Campo>
               </div>
               <p className="pequeno fraco">
-                Hoje: {dataHora(process.registrationStartDate)} a {dataHora(process.registrationEndDate)}.
+                Hoje: {dataHora(processo.registrationStartDate)} a {dataHora(processo.registrationEndDate)}.
               </p>
             </div>
           </Cartao>
           <div className="pilha pilha--6">
-            <Cartao titulo="Ligas e provas" corpo="" acoes={<BotaoLink pequeno tipo="fantasma" href={`/selective-processes/${process.id}?aba=ligas`}>{exams.length ? `Ver as ${exams.length}` : "Adicionar"}</BotaoLink>}>
+            <Cartao titulo="Ligas e provas" corpo="" acoes={<BotaoLink pequeno tipo="fantasma" href={`/selective-processes/${processo.id}?aba=ligas`}>{exams.length ? `Ver as ${exams.length}` : "Adicionar"}</BotaoLink>}>
               {examsErro ? (
                 <p className="pequeno fraco" style={{ padding: 16 }}>Não foi possível carregar as ligas.</p>
               ) : exams.length ? (
@@ -490,7 +490,7 @@ function SelectionProcessDetail() {
                 <p className="pequeno fraco" style={{ padding: 16 }}>Nenhuma liga foi adicionada a este processo.</p>
               )}
             </Cartao>
-            <ResumoPrecos selectionProcessId={process.id} />
+            <ResumoPrecos selectionProcessId={processo.id} />
           </div>
         </div>
       </div>
@@ -500,7 +500,7 @@ function SelectionProcessDetail() {
       <div className="colunas" style={{ ["--lado" as string]: "360px" }}>
         <div>
           {examsErro ? (
-            <ErroCarregar titulo="Não foi possível carregar as ligas" texto={`${examsErro.msg} Nada foi perdido.`} codigo={examsErro.codigo || "DADG-CLM-105"} aoTentar={() => void loadExams(process.id)} />
+            <ErroCarregar titulo="Não foi possível carregar as ligas" texto={`${examsErro.msg} Nada foi perdido.`} codigo={examsErro.codigo || "DADG-CLM-105"} aoTentar={() => void loadExams(processo.id)} />
           ) : examsLoading && !exams.length ? (
             <Esqueleto texto="Carregando ligas…" />
           ) : !exams.length ? (
@@ -516,7 +516,7 @@ function SelectionProcessDetail() {
       </div>
     );
   } else if (aba === "Preços") {
-    conteudo = <PricingTiersPanel selectionProcessId={process.id} />;
+    conteudo = <PricingTiersPanel selectionProcessId={processo.id} />;
   } else {
     const v = resultado?.ok ? VEREDITO[resultado.veredito] : undefined;
     conteudo = (
@@ -572,21 +572,21 @@ function SelectionProcessDetail() {
     <div className="pagina">
       <TopoPagina
         titulo={titulo}
-        aoLado={<EtiquetaSituacao p={process} />}
-        trilha={aba === "Visão geral" ? [["Painel", "/"], ["CLAM", "/selective-processes"], [titulo]] : [["Painel", "/"], ["CLAM", "/selective-processes"], [titulo, `/selective-processes/${process.id}`], [aba]]}
+        aoLado={<EtiquetaSituacao p={processo} />}
+        trilha={aba === "Visão geral" ? [["Painel", "/"], ["CLAM", "/selective-processes"], [titulo]] : [["Painel", "/"], ["CLAM", "/selective-processes"], [titulo, `/selective-processes/${processo.id}`], [aba]]}
         semLinha
         acoes={
           <>
-            <Botao icone="atualizar" ocupado={loading || examsLoading} onClick={() => void load(process.id, true)}>
+            <Botao icone="atualizar" ocupado={loading || examsLoading} onClick={() => void load(processo.id, true)}>
               Atualizar
             </Botao>
-            <BotaoLink icone="grafico" href={`/selective-processes/${process.id}/reports`}>
+            <BotaoLink icone="grafico" href={`/selective-processes/${processo.id}/reports`}>
               Relatórios
             </BotaoLink>
           </>
         }
       />
-      <AbasClam id={process.id} ativa={aba} />
+      <AbasClam id={processo.id} ativa={aba} />
       {conteudo}
 
       <Dialogo

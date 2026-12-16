@@ -220,7 +220,7 @@ export default function AppShell({ conta, children }: { conta: Conta; children: 
                 {g.itens.map((it) => {
                   const n = it.contador ? contadores[it.contador] : 0;
                   return (
-                    <Link key={it.id} className="lateral__item" href={it.href} data-dica={it.rotulo} aria-current={itemAtivo(it, caminho) ? "page" : undefined}>
+                    <Link key={it.id} className="lateral__item" href={it.href} data-dica={it.rotulo} title={lateral === "recolhida" ? it.rotulo : undefined} aria-current={itemAtivo(it, caminho) ? "page" : undefined}>
                       <Icone nome={it.icone} />
                       <span className="lateral__rotulo">{it.rotulo}</span>
                       {n ? <span className="lateral__contador">{n > 99 ? "99+" : n}</span> : null}

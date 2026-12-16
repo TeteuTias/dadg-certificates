@@ -11,11 +11,21 @@ html[data-tema="escuro"] { color-scheme: dark; }
 
 /* menu da conta, ancorado no rodapé da barra lateral */
 .menu-conta { position: fixed; left: 12px; bottom: 64px; width: 248px; z-index: 55; }
-.app[data-lateral="recolhida"] .menu-conta { left: 64px; }
+@media (min-width: 900px) {
+  .app[data-lateral="recolhida"] .menu-conta { left: 64px; }
+}
+.menu-conta { max-height: calc(100dvh - 76px); overflow-y: auto; }
 @media (max-width: 899px) {
   .menu-conta { left: 12px; right: 12px; top: 60px; bottom: auto; width: auto; }
 }
 .menu a.perigo { color: var(--perigo); }
+
+/* Com pouca altura, mantenha o conteúdo e as ações no mesmo fluxo de rolagem. */
+@media (max-height: 480px) {
+  .dialogo { max-height: calc(100dvh - 16px); overflow-y: auto; }
+  .dialogo__corpo { flex: none; overflow: visible; }
+  .barra-salvar { position: static; }
+}
 
 /* a folha guarda telas antigas (v1, fundo escuro) até cada uma ser refeita: elas vêm sem .pagina */
 .folha { overflow: clip; }

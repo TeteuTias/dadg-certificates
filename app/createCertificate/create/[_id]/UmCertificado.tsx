@@ -69,12 +69,14 @@ export default function UmCertificado({ evento, fundoProblemas, aoSair }: { even
   };
 
   const arquivoProprio = form.modo !== "evento" && !!form.certificatePath.trim();
+  const horas = form.certificateHours.trim();
+  const cargaExibida = /^\d+(?:[.,]\d+)?$/.test(horas) ? `${horas} ${Number(horas.replace(",", ".")) === 1 ? "hora" : "horas"}` : horas;
   const problemas = useMemo(() => {
     const local = conferirLocal(
-      entradaDoEvento(evento, [{ nome: form.ownerName, cpf: form.ownerCpf, email: form.ownerEmail, topo: form.frontTopperText, base: form.frontBottomText }], { horas: form.certificateHours, arquivoProprio }),
+      entradaDoEvento(evento, [{ nome: form.ownerName, cpf: form.ownerCpf, email: form.ownerEmail, topo: form.frontTopperText, base: form.frontBottomText }], { horas, arquivoProprio }),
     );
     return juntar(arquivoProprio ? [] : fundoProblemas, local, doServidor);
-  }, [evento, form, arquivoProprio, fundoProblemas, doServidor]);
+  }, [evento, form, horas, arquivoProprio, fundoProblemas, doServidor]);
   const travado = temErro(problemas);
 
   const emailInvalido = form.ownerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.ownerEmail);
@@ -82,11 +84,11 @@ export default function UmCertificado({ evento, fundoProblemas, aoSair }: { even
   // Antes de abrir a confirmação, a conferência do servidor checa o fundo no armazenamento.
   const pedirEmissao = async () => {
     setTocado({ ownerName: true, certificateHours: true });
-    if (!form.ownerName.trim() || !form.certificateHours.trim() || travado) return;
+    if (!form.ownerName.trim() || !horas || travado) return;
     setConferindo(true);
     try {
       const r = await conferirNoServidor(
-        entradaDoEvento(evento, [{ nome: form.ownerName, cpf: form.ownerCpf, email: form.ownerEmail, topo: form.frontTopperText, base: form.frontBottomText }], { horas: form.certificateHours, arquivoProprio }),
+        entradaDoEvento(evento, [{ nome: form.ownerName, cpf: form.ownerCpf, email: form.ownerEmail, topo: form.frontTopperText, base: form.frontBottomText }], { horas, arquivoProprio }),
       );
       setDoServidor(r.problemas);
       if (r.travar) {
@@ -116,7 +118,7 @@ export default function UmCertificado({ evento, fundoProblemas, aoSair }: { even
       update.append("frontTopperText", form.frontTopperText || "");
       update.append("frontBottomText", form.frontBottomText || "");
       update.append("certificatePath", form.modo === "evento" ? "" : form.certificatePath || "");
-      update.append("certificateHours", form.certificateHours);
+      update.append("certificateHours", horas);
       update.append("isReady", String(form.isReady));
       update.append("useClamFormat", String(form.useClamFormat));
       const response = await fetch("/api/put/createNewCertificate", { method: "PUT", body: update });
@@ -175,11 +177,8 @@ export default function UmCertificado({ evento, fundoProblemas, aoSair }: { even
           </Secao>
 
           <Secao titulo="Conteúdo" texto="Textos que aparecem acima e abaixo do nome.">
-            <Campo rotulo="Carga horária" erro={tocado.certificateHours && !form.certificateHours.trim() ? "Informe a carga horária." : undefined}>
-              <div className="entrada-prefixo">
-                <Entrada type="number" min={0} placeholder="8" value={form.certificateHours} erro={tocado.certificateHours && !form.certificateHours.trim()} onChange={(e) => mudar({ certificateHours: e.target.value })} />
-                <span>horas</span>
-              </div>
+            <Campo rotulo="Carga horária" erro={tocado.certificateHours && !horas ? "Informe a carga horária." : undefined}>
+              <Entrada maxLength={60} placeholder="8, 2,5 ou 20 horas" value={form.certificateHours} erro={tocado.certificateHours && !horas} onChange={(e) => mudar({ certificateHours: e.target.value })} />
             </Campo>
             <Campo rotulo="Texto de cima">
               <Entrada placeholder="Certificamos que" value={form.frontTopperText} onChange={(e) => mudar({ frontTopperText: e.target.value })} />
@@ -276,8 +275,8 @@ export default function UmCertificado({ evento, fundoProblemas, aoSair }: { even
               {(form.ownerName || "NOME DO PARTICIPANTE").toUpperCase()}
             </div>
             <div className="pequeno apoio">{form.frontBottomText || "Texto de baixo"}</div>
-            <div className="pequeno fraco" style={{ marginTop: 8 }}>
-              {form.certificateHours ? `${form.certificateHours} horas` : "sem carga horária"}
+            <div className="pequeno fraco" style={{ marginTop: 8, overflowWrap: "anywhere" }}>
+              {cargaExibida || "sem carga horária"}
             </div>
           </div>
           <Cartao titulo="Conferência">
@@ -305,7 +304,7 @@ export default function UmCertificado({ evento, fundoProblemas, aoSair }: { even
           <dt>Evento</dt>
           <dd>{evento.eventName}</dd>
           <dt>Carga horária</dt>
-          <dd>{form.certificateHours} horas</dd>
+          <dd>{cargaExibida}</dd>
           <dt>Publicação</dt>
           <dd>{form.isReady ? "Liberar agora" : "Salvar como rascunho (o e-mail sai quando liberar)"}</dd>
           <dt>Conferência</dt>
