@@ -155,7 +155,10 @@ export const API_ROUTE_MAP: RouteConfig[] = [
   admin("^/api/v2/assinaturas(/[0-9a-fA-F]{24})?$"),
   admin("^/api/v2/equipe(/[0-9]{6,30})?$"),
   admin("^/api/v2/usuarios/convite$", "POST"),
-  admin("^/api/v2/produtos/(crm|email)(/[A-Za-z0-9._@-]{1,120})?(/senha)?$"),
+  admin("^/api/v2/produtos/(crm|email)$", "GET"),
+  admin("^/api/v2/produtos/(crm|email)$", "POST"),
+  admin("^/api/v2/produtos/(crm|email)/[A-Za-z0-9._@-]{1,120}$", "DELETE"),
+  admin("^/api/v2/produtos/(crm|email)/[A-Za-z0-9._@-]{1,120}/senha$", "POST"),
   admin("^/api/v2/configuracoes(/testar)?$"),
   admin("^/api/v2/conferencia$", "POST"),
 

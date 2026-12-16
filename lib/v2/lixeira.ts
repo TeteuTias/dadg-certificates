@@ -21,6 +21,8 @@ type Def = {
   titulo: (d: Document) => string;
   /** Coleções que dependem do item e vão junto (e voltam junto). */
   relacionados?: (d: Document) => { colecao: string; filtro: Filter<Document> }[];
+  /** Item que não mora no Mongo (ex.: acesso no login do DADG): a lixeira guarda os dados e restaurar chama isto. */
+  restaurar?: (dados: Document) => Promise<void>;
   /** Bloqueia ir para a lixeira (ex.: evento com certificados emitidos). */
   antes?: (d: Document, session: ClientSession) => Promise<void>;
 };
@@ -62,7 +64,15 @@ export const TIPOS: Record<string, Def> = {
   },
   liga: { rotulo: "Liga (CLAM)", colecao: "clam.data", titulo: (d) => String(d.name || d.nome || "Liga") },
   aviso: { rotulo: "Aviso", colecao: "painel.avisos", titulo: (d) => String(d.assunto || d.titulo || "Aviso") },
-  equipe: { rotulo: "Acesso da equipe", colecao: "painel.equipe", titulo: (d) => String(d.nome || d.email || "Pessoa da equipe") },
+  equipe: {
+    rotulo: "Acesso da equipe",
+    colecao: "(login do DADG)",
+    titulo: (d) => String(d.nome || d.email || "Pessoa da equipe"),
+    restaurar: async (d) => {
+      const { definirPapel } = await import("./zitadel");
+      await definirPapel(String(d.userId), d.papel === "admin" ? "admin" : "operator");
+    },
+  },
 };
 
 export type ItemLixeira = {
@@ -114,7 +124,7 @@ async function emTransacao<T>(fn: (s: ClientSession) => Promise<T>, codigo: "DAD
 /** Move um item (e o que depende dele) para a lixeira. Devolve o id da entrada, para o botão Desfazer. */
 export async function moverParaLixeira(tipo: string, id: string | Types.ObjectId, ator: string, opcoes: { agora?: Date } = {}) {
   const def = TIPOS[tipo];
-  if (!def) throw new ErroDadg("DADG-LIX-004", undefined, 400);
+  if (!def || def.restaurar) throw new ErroDadg("DADG-LIX-004", undefined, 400);
   const colecao = colecaoDe(tipo);
   return emTransacao(async (session) => {
     const doc = await db().collection(colecao).findOne({ _id: { $in: idsPossiveis(id) } } as Filter<Document>, { session });
@@ -143,6 +153,25 @@ export async function moverParaLixeira(tipo: string, id: string | Types.ObjectId
     await db().collection(colecao).deleteOne({ _id: doc._id }, { session });
     return String(entrada._id);
   }, "DADG-LIX-104");
+}
+
+/** Guarda na lixeira um item que não está no Mongo (o chamador já o removeu do sistema de origem). */
+export async function guardarNaLixeira(tipo: string, docId: string, dados: Document, ator: string, agora = new Date()) {
+  const def = TIPOS[tipo];
+  if (!def?.restaurar) throw new ErroDadg("DADG-LIX-004", undefined, 400);
+  const r = await lixeira().insertOne({
+    _id: new mongoose.Types.ObjectId(),
+    tipo,
+    colecao: def.colecao,
+    docId,
+    titulo: def.titulo(dados).slice(0, 200),
+    dados,
+    relacionados: [],
+    apagadoPor: ator || "desconhecido",
+    apagadoEm: agora,
+    purgeAfter: dias(DIAS_LIXEIRA, agora),
+  });
+  return String(r.insertedId);
 }
 
 export type Linha = { id: string; tipo: string; rotulo: string; titulo: string; apagadoPor: string; apagadoEm: Date; purgeAfter: Date; extra?: string };
@@ -200,7 +229,14 @@ export async function restaurarDaLixeira(id: string, ator: string) {
   return emTransacao(async (session) => {
     const item = await lixeira().findOne({ _id: new mongoose.Types.ObjectId(id) }, { session });
     if (!item) throw new ErroDadg("DADG-LIX-002", undefined, 404);
-    if (!TIPOS[item.tipo]) throw new ErroDadg("DADG-LIX-004", undefined, 400);
+    const def = TIPOS[item.tipo];
+    if (!def) throw new ErroDadg("DADG-LIX-004", undefined, 400);
+    if (def.restaurar) {
+      await def.restaurar(item.dados);
+      await lixeira().deleteOne({ _id: item._id }, { session });
+      await db().collection("painel.auditoria").insertOne({ acao: "lixeira.restaurar", tipo: item.tipo, titulo: item.titulo, docId: item.docId, ator, em: new Date() }, { session });
+      return { tipo: item.tipo, titulo: item.titulo };
+    }
     if (await db().collection(item.colecao).findOne({ _id: item.docId } as Filter<Document>, { session, projection: { _id: 1 } }))
       throw new ErroDadg("DADG-LIX-003", undefined, 409);
     await db().collection(item.colecao).insertOne(item.dados, { session });
