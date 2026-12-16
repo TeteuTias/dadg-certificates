@@ -1,747 +1,319 @@
 "use client";
+// Avisos às coordenadorias: modelo, evento, destinatários e prévia ao lado; envio com confirmação.
+// O envio continua pelo POST /api/v1/warnings (Apps Script), com o mesmo corpo do v1.
 
-import {
-  AVISO_GROUPS,
-  COORDENADORIAS,
-  EMAIL_TESTE,
-  getDefaultAvisoByType,
-  type AvisoCode,
-  type AvisoTipo,
-  type CoordenadoriaKey,
-} from "@/lib/avisos";
-import { PoppinsFontLib } from "@/public/fonts/lib/Poppins";
-import {
-  AlertTriangle,
-  Bell,
-  Calendar,
-  Check,
-  CheckCircle2,
-  Clock3,
-  LoaderCircle,
-  Mail,
-  MessageSquare,
-  Send,
-  ShieldCheck,
-  Users,
-  X,
-} from "lucide-react";
-import React, { useEffect, useState } from "react";
-import "./style.css";
+import { useCallback, useEffect, useState } from "react";
+import { Aviso, AreaTexto, Botao, Campo, Cartao, Chave, Confirmar, Entrada, Etiqueta, Icone, Marcar, Opcao, Secao, Segmentado, TopoPagina } from "@/components/v2/ui";
+import { CodigoErro } from "@/components/v2/estados";
+import { useToast } from "@/components/v2/toasts";
+import { api, erroDe } from "@/lib/v2/api";
+import { AVISO_GROUPS, COORDENADORIAS, EMAIL_TESTE, getDefaultAvisoByType, type AvisoCode, type AvisoTipo, type CoordenadoriaKey } from "@/lib/avisos";
 
-type FeedbackState =
-  | { tone: "idle" }
-  | {
-      tone: "success";
-      title: string;
-      message: string;
-      sentTo: string[];
-      subject?: string;
-    }
-  | {
-      tone: "error";
-      title: string;
-      message: string;
-    };
-
-const SUBMISSION_STEPS = [
-  {
-    title: "Preparando envio",
-    description: "Conferindo os dados do formulario e montando o payload final.",
-  },
-  {
-    title: "Ativando script",
-    description: "Encaminhando a requisicao para o Google Apps Script configurado.",
-  },
-  {
-    title: "Processando destinatarios",
-    description: "Validando os destinatarios e aplicando o modelo de aviso escolhido.",
-  },
-  {
-    title: "Aguardando confirmacao",
-    description: "Esperando a resposta final do servico antes de liberar a confirmacao.",
-  },
+const ASSUNTO_MAX = 120;
+const PASSOS = [
+  ["Preparando envio", "Conferindo destinatários e texto"],
+  ["Gerando os e-mails", "Aplicando o modelo escolhido"],
+  ["Enviando", "Entregando ao servidor de e-mail"],
+  ["Aguardando confirmação", "O servidor de e-mail confirma a entrega"],
 ] as const;
+const nomeCoord = (s: string) => (s === "EVENTOS" ? "Eventos" : s);
+const juntar = (l: string[]) => (l.length <= 1 ? l.join("") : `${l.slice(0, -1).join(", ")} e ${l[l.length - 1]}`);
 
-const TYPE_OPTIONS: {
-  value: AvisoTipo;
-  label: string;
-  description: string;
-  icon: React.ReactNode;
-}[] = [
-  {
-    value: "pre",
-    label: "Pre-evento",
-    description: "Use para testes internos e envios customizados fora dos modelos automaticos.",
-    icon: <Clock3 size={18} />,
-  },
-  {
-    value: "pos",
-    label: "Pos-evento",
-    description: "Concentra os avisos de prazo, vencimento e cobranca operacionais.",
-    icon: <AlertTriangle size={18} />,
-  },
-];
+type Resposta = { ok?: boolean; message?: string; sentTo?: string[]; subject?: string };
 
 export default function AvisosPage() {
+  const toast = useToast();
   const [tipo, setTipo] = useState<AvisoTipo>("pos");
   const [aviso, setAviso] = useState<AvisoCode>(getDefaultAvisoByType("pos"));
   const [nomeEvento, setNomeEvento] = useState("");
   const [destinatarios, setDestinatarios] = useState<CoordenadoriaKey[]>([]);
-  const [assuntoCustomizado, setAssuntoCustomizado] = useState("");
-  const [mensagemCustomizada, setMensagemCustomizada] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState<FeedbackState>({ tone: "idle" });
-  const [toastKey, setToastKey] = useState(0);
-  const [submissionStepIndex, setSubmissionStepIndex] = useState(0);
+  const [assunto, setAssunto] = useState("");
+  const [mensagem, setMensagem] = useState("");
+  const [modoTeste, setModoTeste] = useState(false);
+  const [enviando, setEnviando] = useState<"" | "aviso" | "teste">("");
+  const [passo, setPasso] = useState(0);
+  const [confirmar, setConfirmar] = useState(false);
+  const [tentou, setTentou] = useState(false);
+  const [falha, setFalha] = useState<{ mensagem: string; codigo: string } | null>(null);
 
-  const avisoOptions = AVISO_GROUPS[tipo];
-  const avisoSelecionado =
-    avisoOptions.find((option) => option.value === aviso) ?? avisoOptions[0];
-  const isTeste = aviso === "teste";
-  const isCustomizado = aviso === "customizado";
-  const destinatariosPreview = isTeste
-    ? [EMAIL_TESTE]
-    : COORDENADORIAS.filter((item) => destinatarios.includes(item.sigla)).map((item) => item.email);
-  const destinatariosResumo = isTeste
-    ? ["CAC"]
-    : COORDENADORIAS.filter((item) => destinatarios.includes(item.sigla)).map((item) => item.sigla);
-  const isSubmitEnabled =
-    !isSubmitting &&
-    (isTeste || destinatarios.length > 0) &&
-    (!isCustomizado ||
-      (assuntoCustomizado.trim().length > 0 && mensagemCustomizada.trim().length > 0));
+  // modelos do tipo escolhido, sem o "Teste" (o teste é o botão Mandar teste e o modo teste)
+  const opcoes = AVISO_GROUPS[tipo].filter((o) => o.value !== "teste");
+  const opcao = opcoes.find((o) => o.value === aviso) ?? opcoes[0];
+  const custom = aviso === "customizado";
+  const escolhidas = COORDENADORIAS.filter((c) => destinatarios.includes(c.sigla));
 
-  const helperMessage = isTeste
-    ? `No modo teste, o disparo sempre vai para ${EMAIL_TESTE}.`
-    : destinatarios.length === 0
-      ? "Selecione ao menos uma coordenadoria para liberar o envio."
-      : isCustomizado && !assuntoCustomizado.trim()
-        ? "Preencha o assunto customizado antes de enviar."
-        : isCustomizado && !mensagemCustomizada.trim()
-          ? "Preencha a mensagem customizada antes de enviar."
-          : "O backend valida o payload e repassa o envio para o Google Apps Script.";
-
-  const resetFeedback = () => {
-    if (feedback.tone !== "idle") {
-      setFeedback({ tone: "idle" });
-    }
-  };
-
-  const showFeedback = (nextFeedback: Exclude<FeedbackState, { tone: "idle" }>) => {
-    setFeedback(nextFeedback);
-    setToastKey((current) => current + 1);
-  };
+  const faltaDest = !modoTeste && destinatarios.length === 0;
+  const faltaAssunto = custom && !assunto.trim();
+  const faltaMensagem = custom && !mensagem.trim();
+  const pode = !enviando && !faltaDest && !faltaAssunto && !faltaMensagem;
+  const motivo = [faltaDest ? "Selecione ao menos uma coordenadoria para liberar o envio." : "", faltaAssunto && faltaMensagem ? "Preencha também o assunto e a mensagem." : faltaAssunto ? "Preencha o assunto customizado antes de enviar." : faltaMensagem ? "Preencha a mensagem customizada antes de enviar." : ""]
+    .filter(Boolean)
+    .join(" ");
 
   useEffect(() => {
-    if (feedback.tone === "idle") {
-      return;
-    }
+    if (!enviando) return;
+    setPasso(0);
+    const id = window.setInterval(() => setPasso((p) => Math.min(p + 1, PASSOS.length - 1)), 1400);
+    return () => window.clearInterval(id);
+  }, [enviando]);
 
-    const timeoutId = window.setTimeout(() => {
-      setFeedback({ tone: "idle" });
-    }, 5000);
-
-    return () => {
-      window.clearTimeout(timeoutId);
-    };
-  }, [feedback, toastKey]);
-
-  useEffect(() => {
-    if (!isSubmitting) {
-      setSubmissionStepIndex(0);
-      return;
-    }
-
-    setSubmissionStepIndex(0);
-
-    const intervalId = window.setInterval(() => {
-      setSubmissionStepIndex((current) =>
-        current < SUBMISSION_STEPS.length - 1 ? current + 1 : current,
-      );
-    }, 1400);
-
-    return () => {
-      window.clearInterval(intervalId);
-    };
-  }, [isSubmitting]);
-
-  const handleTipoChange = (nextTipo: AvisoTipo) => {
-    if (nextTipo === tipo) {
-      return;
-    }
-
-    resetFeedback();
-    setTipo(nextTipo);
-    setAviso(getDefaultAvisoByType(nextTipo));
+  const mudarTipo = (t: AvisoTipo) => {
+    if (t === tipo) return;
+    setTipo(t);
+    setAviso(getDefaultAvisoByType(t));
+    setFalha(null);
+  };
+  const alternar = (s: CoordenadoriaKey) => {
+    setFalha(null);
+    setDestinatarios((l) => (l.includes(s) ? l.filter((x) => x !== s) : [...l, s]));
   };
 
-  const handleAvisoChange = (nextAviso: AvisoCode) => {
-    if (nextAviso === aviso) {
-      return;
-    }
-
-    resetFeedback();
-    setAviso(nextAviso);
-  };
-
-  const toggleDestinatario = (sigla: CoordenadoriaKey) => {
-    resetFeedback();
-    setDestinatarios((current) =>
-      current.includes(sigla)
-        ? current.filter((item) => item !== sigla)
-        : [...current, sigla],
-    );
-  };
-
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
-    if (!isTeste && destinatarios.length === 0) {
-      showFeedback({
-        tone: "error",
-        title: "Selecione destinatarios",
-        message: "Escolha ao menos uma coordenadoria antes de disparar o aviso.",
-      });
-      return;
-    }
-
-    if (isCustomizado && !assuntoCustomizado.trim()) {
-      showFeedback({
-        tone: "error",
-        title: "Assunto obrigatorio",
-        message: "O assunto customizado precisa ser preenchido para concluir o envio.",
-      });
-      return;
-    }
-
-    if (isCustomizado && !mensagemCustomizada.trim()) {
-      showFeedback({
-        tone: "error",
-        title: "Mensagem obrigatoria",
-        message: "A mensagem customizada precisa ser preenchida para concluir o envio.",
-      });
-      return;
-    }
-
-    setIsSubmitting(true);
-    setFeedback({ tone: "idle" });
-
+  const enviar = async (teste: boolean) => {
+    setConfirmar(false);
+    setFalha(null);
+    setEnviando(teste ? "teste" : "aviso");
     try {
-      const response = await fetch("/api/v1/warnings", {
+      const r = await api<Resposta>("/api/v1/warnings", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
+        json: {
           tipo,
-          aviso,
+          aviso: teste ? "teste" : aviso,
           nomeEvento,
           destinatarios,
-          assuntoCustomizado,
-          mensagemCustomizada,
-        }),
+          assuntoCustomizado: teste ? "" : assunto,
+          mensagemCustomizada: teste ? "" : mensagem,
+        },
       });
-
-      const data = (await response.json().catch(() => null)) as
-        | {
-            ok?: boolean;
-            message?: string;
-            error?: string;
-            sentTo?: string[];
-            subject?: string;
-          }
-        | null;
-
-      if (!response.ok || !data?.ok) {
-        throw new Error(
-          data?.message || data?.error || "Nao foi possivel concluir o disparo do aviso.",
-        );
-      }
-
-      showFeedback({
-        tone: "success",
-        title: "Aviso enviado com sucesso",
-        message: isTeste
-          ? "O teste foi encaminhado para CAC."
-          : `O disparo foi concluido para ${data.sentTo?.length ?? destinatariosPreview.length} destinatario(s).`,
-        sentTo: Array.isArray(data.sentTo) ? data.sentTo : destinatariosPreview,
-        subject: data.subject,
-      });
-    } catch (error) {
-      showFeedback({
-        tone: "error",
-        title: "Falha no envio",
-        message:
-          error instanceof Error
-            ? error.message
-            : "Ocorreu um erro inesperado ao disparar o aviso.",
-      });
+      if (!r.ok) throw new Error(r.message || "Não foi possível concluir o disparo do aviso.");
+      const para = Array.isArray(r.sentTo) && r.sentTo.length ? r.sentTo : teste ? [EMAIL_TESTE] : escolhidas.map((c) => c.email);
+      const titulo = r.subject ? `“${r.subject}”` : teste ? "O teste" : "O aviso";
+      toast.ok(teste ? "Teste enviado" : "Aviso enviado com sucesso", `${titulo} foi para ${juntar(para)}.`);
+    } catch (e) {
+      const ea = erroDe(e);
+      const m = ea.mensagem || "Ocorreu um erro inesperado ao disparar o aviso.";
+      const codigo = /coordenadoria/i.test(m) ? "DADG-AVI-001" : /assunto/i.test(m) ? "DADG-AVI-002" : /mensagem customizada/i.test(m) ? "DADG-AVI-003" : "DADG-AVI-101";
+      setFalha({ mensagem: m, codigo });
+      toast.erro("Falha no envio do aviso", { texto: `${m} O texto continua na tela.`, codigo, acao: { rotulo: "Tentar de novo", aoClicar: () => void enviar(teste) } });
     } finally {
-      setIsSubmitting(false);
+      setEnviando("");
     }
   };
 
+  const pedirEnvio = () => {
+    setTentou(true);
+    if (!pode) return;
+    if (modoTeste) void enviar(true);
+    else setConfirmar(true);
+  };
+  const fecharConfirmar = useCallback(() => setConfirmar(false), []);
+
+  const paraTexto = modoTeste ? `Só a caixa de teste (${EMAIL_TESTE})` : escolhidas.length ? juntar(escolhidas.map((c) => nomeCoord(c.sigla))) : null;
+
   return (
-    <main className="avisos-page" style={PoppinsFontLib.style}>
-      <div className="avisos-shell">
-        <section className="avisos-hero fade-in">
-          <span className="avisos-badge">Painel de avisos</span>
-          <h1 className="avisos-hero-title">
-            Envie avisos automaticos para as coordenadorias sem sair do sistema
-          </h1>
-          <p className="avisos-hero-description">
-            Escolha o momento do aviso, selecione o modelo ideal e dispare o e-mail
-            em um fluxo rapido, claro e profissional.
-          </p>
+    <div className="pagina">
+      <TopoPagina semLinha titulo="Avisos às coordenadorias" trilha={[["Painel", "/"], ["Avisos"]]} desc="Mande por e-mail os avisos de prazo e documentação para as coordenadorias." />
 
-          <div className="avisos-highlight-grid">
-            <FeatureCard
-              icon={<Bell size={20} />}
-              title="Modelos prontos"
-              description="Fluxo enxuto para pre-evento, pos-evento, teste e mensagens customizadas."
-            />
-            <FeatureCard
-              icon={<Users size={20} />}
-              title="Destinatarios por coordenadoria"
-              description="Selecione uma ou varias coordenadorias em poucos cliques, com validacao antes do envio."
-            />
-            <FeatureCard
-              icon={<ShieldCheck size={20} />}
-              title="Integracao protegida"
-              description="O backend valida a requisicao e encaminha o disparo para o Google Apps Script."
-            />
-          </div>
-
-          <div className="glass-card avisos-side-note">
-            <div className="avisos-side-note-icon">
-              <Mail size={18} />
-            </div>
-            <div>
-              <strong>Modo teste disponivel</strong>
-              <p>{`Sempre envia apenas para ${EMAIL_TESTE}.`}</p>
-            </div>
-          </div>
-        </section>
-
-        <section className="glass-container avisos-form-card fade-in">
-          <div className="avisos-form-header">
-            <div>
-              <span className="avisos-form-kicker">Disparo operacional</span>
-              <h2 className="avisos-form-title">Configurar aviso</h2>
-              <p className="avisos-form-description">
-                Defina o tipo, escolha o aviso certo e revise os destinatarios antes de
-                concluir o envio.
-              </p>
-            </div>
-
-            <div className="glass-card avisos-status-card">
-              <div className="avisos-status-icon">
-                <ShieldCheck size={20} />
-              </div>
-              <div>
-                <strong>Fluxo de ponta a ponta</strong>
-                <span>Frontend, validacao e disparo integrados ao backend.</span>
-              </div>
-            </div>
-          </div>
-
-          <form className="avisos-form" onSubmit={handleSubmit}>
-            <FormSection
-              icon={<Clock3 size={18} />}
-              title="1. Tipo do aviso"
-              description="Escolha se o disparo corresponde a um prazo antes ou depois do evento."
-            >
-              <div className="avisos-choice-grid avisos-choice-grid-dual">
-                {TYPE_OPTIONS.map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    className={`avisos-choice-card glass-card ${tipo === option.value ? "is-active" : ""}`}
-                    onClick={() => handleTipoChange(option.value)}
-                  >
-                    <div className="avisos-choice-header">
-                      <div className="avisos-choice-icon">{option.icon}</div>
-                      <span className="avisos-choice-badge">
-                        {tipo === option.value ? <Check size={14} /> : <X size={14} />}
-                      </span>
-                    </div>
-                    <strong>{option.label}</strong>
-                    <p>{option.description}</p>
-                  </button>
-                ))}
-              </div>
-            </FormSection>
-
-            <FormSection
-              icon={<Bell size={18} />}
-              title="2. Opcao escolhida"
-              description="Selecione o modelo de mensagem que sera disparado para as coordenadorias."
-            >
-              <div className="avisos-choice-grid">
-                {avisoOptions.map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    className={`avisos-choice-card glass-card ${aviso === option.value ? "is-active" : ""}`}
-                    onClick={() => handleAvisoChange(option.value)}
-                  >
-                    <div className="avisos-choice-header">
-                      <div className="avisos-choice-icon">
-                        {option.value === "customizado" ? (
-                          <MessageSquare size={18} />
-                        ) : option.value === "teste" ? (
-                          <ShieldCheck size={18} />
-                        ) : (
-                          <Bell size={18} />
-                        )}
-                      </div>
-                      <span className="avisos-choice-badge">
-                        {aviso === option.value ? <Check size={14} /> : <X size={14} />}
-                      </span>
-                    </div>
-                    <strong>{option.label}</strong>
-                    <p>{option.description}</p>
-                    <span className="avisos-choice-helper">{option.helper}</span>
-                  </button>
-                ))}
-              </div>
-            </FormSection>
-
-            <FormSection
-              icon={<Calendar size={18} />}
-              title="3. Nome do evento"
-              description="Preencha se quiser incluir a referencia do evento no payload e no texto final do e-mail."
-            >
-              <FieldGroup
-                id="nome-evento"
-                label="Nome do evento"
-                value={nomeEvento}
-                onChange={(value) => {
-                  resetFeedback();
-                  setNomeEvento(value);
-                }}
-                placeholder="Ex: Simposio de Clinica Medica 2026"
-              />
-            </FormSection>
-
-            <FormSection
-              icon={<Users size={18} />}
-              title="4. Destinatarios"
-              description={
-                isTeste
-                  ? "As coordenadorias marcadas sao preservadas, mas o modo teste ignora essa lista no envio."
-                  : "Selecione uma ou mais coordenadorias que devem receber o aviso."
-              }
-            >
-              {isTeste && (
-                <div className="glass-card avisos-fixed-target">
-                  <div className="avisos-fixed-target-icon">
-                    <Mail size={18} />
-                  </div>
-                  <div>
-                    <strong>Destino fixo para teste</strong>
-                    <p>{EMAIL_TESTE}</p>
-                  </div>
-                </div>
-              )}
-
-              <div className="avisos-recipient-grid">
-                {COORDENADORIAS.map((coordenadoria) => {
-                  const checked = destinatarios.includes(coordenadoria.sigla);
-
-                  return (
-                    <label
-                      key={coordenadoria.sigla}
-                      htmlFor={`coordenadoria-${coordenadoria.sigla}`}
-                      className={`avisos-recipient-card glass-card ${checked ? "is-active" : ""} ${isTeste ? "is-disabled" : ""}`}
-                    >
-                      <input
-                        id={`coordenadoria-${coordenadoria.sigla}`}
-                        type="checkbox"
-                        className="avisos-recipient-input"
-                        checked={checked}
-                        disabled={isTeste}
-                        onChange={() => toggleDestinatario(coordenadoria.sigla)}
-                      />
-                      <div className="avisos-recipient-header">
-                        <strong>{coordenadoria.sigla}</strong>
-                        <span>{checked ? "Selecionada" : "Disponivel"}</span>
-                      </div>
-                      <p>{coordenadoria.email}</p>
-                    </label>
-                  );
-                })}
-              </div>
-            </FormSection>
-
-            {isCustomizado && (
-              <FormSection
-                icon={<MessageSquare size={18} />}
-                title="5. Mensagem customizada"
-                description="Escreva o assunto e o corpo do e-mail exatamente como deseja disparar."
-              >
-                <FieldGroup
-                  id="assunto-customizado"
-                  label="Assunto customizado"
-                  value={assuntoCustomizado}
-                  onChange={(value) => {
-                    resetFeedback();
-                    setAssuntoCustomizado(value);
-                  }}
-                  placeholder="Ex: Atualizacao urgente sobre o envio da documentacao"
-                  required
-                />
-
-                <FieldGroup
-                  id="mensagem-customizada"
-                  label="Mensagem customizada"
-                  value={mensagemCustomizada}
-                  onChange={(value) => {
-                    resetFeedback();
-                    setMensagemCustomizada(value);
-                  }}
-                  placeholder="Escreva a mensagem que sera encaminhada para as coordenadorias selecionadas."
-                  textarea
-                  required
-                />
-              </FormSection>
-            )}
-
-            <section className="glass-card avisos-summary-card">
-              <div className="avisos-summary-header">
-                <div className="avisos-summary-icon">
-                  <Send size={18} />
-                </div>
-                <div>
-                  <h3>Resumo do disparo</h3>
-                  <p>Revise as escolhas antes de enviar o e-mail automatico.</p>
-                </div>
-              </div>
-
-              <div className="avisos-summary-grid">
-                <SummaryItem label="Tipo" value={tipo === "pre" ? "Pre-evento" : "Pos-evento"} />
-                <SummaryItem label="Opcao" value={avisoSelecionado.label} />
-                <SummaryItem label="Evento" value={nomeEvento.trim() || "Nao informado"} />
-                <SummaryItem
-                  label="Destino"
-                  value={
-                    isTeste
-                      ? "CAC"
-                      : destinatariosResumo.length > 0
-                        ? destinatariosResumo.join(", ")
-                        : "Nenhuma coordenadoria selecionada"
-                  }
-                />
-              </div>
-
-              {destinatariosResumo.length > 0 && (
-                <div className="avisos-email-list">
-                  {destinatariosResumo.map((destinatario) => (
-                    <span key={destinatario} className="avisos-email-pill">
-                      {destinatario}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </section>
-
-            {isSubmitting && (
-              <section className="glass-card avisos-processing-card" aria-live="polite">
-                <div className="avisos-processing-header">
-                  <div className="avisos-processing-icon">
-                    <LoaderCircle size={18} className="avisos-processing-spinner" />
-                  </div>
-                  <div>
-                    <h3>{SUBMISSION_STEPS[submissionStepIndex].title}</h3>
-                    <p>{SUBMISSION_STEPS[submissionStepIndex].description}</p>
-                  </div>
-                </div>
-
-                <div className="avisos-processing-timeline">
-                  {SUBMISSION_STEPS.map((step, index) => {
-                    const isDone = index < submissionStepIndex;
-                    const isCurrent = index === submissionStepIndex;
-
-                    return (
-                      <div
-                        key={step.title}
-                        className={`avisos-processing-step ${isDone ? "is-done" : ""} ${isCurrent ? "is-current" : ""}`}
-                      >
-                        <span className="avisos-processing-step-badge">
-                          {isDone ? (
-                            <Check size={14} />
-                          ) : isCurrent ? (
-                            <LoaderCircle size={14} className="avisos-processing-spinner" />
-                          ) : (
-                            index + 1
-                          )}
-                        </span>
-                        <div className="avisos-processing-step-copy">
-                          <strong>{step.title}</strong>
-                          <p>{step.description}</p>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            )}
-
-            <div className="avisos-actions">
-              <p className="avisos-submit-note">{helperMessage}</p>
-              <button
-                type="submit"
-                className="glass-button glass-button-primary avisos-submit-button"
-                disabled={!isSubmitEnabled}
-              >
-                {isSubmitting ? (
-                  <>
-                    <span className="avisos-button-spinner" aria-hidden="true" />
-                    Enviando e aguardando confirmacao...
-                  </>
-                ) : (
-                  <>
-                    <Send size={18} />
-                    Enviar aviso
-                  </>
-                )}
-              </button>
-            </div>
-          </form>
-        </section>
-      </div>
-
-      {feedback.tone !== "idle" && (
-        <FeedbackToast
-          key={toastKey}
-          feedback={feedback}
-          onClose={() => setFeedback({ tone: "idle" })}
-        />
-      )}
-    </main>
-  );
-}
-
-const FeatureCard: React.FC<{
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-}> = ({ icon, title, description }) => {
-  return (
-    <article className="glass-card avisos-feature-card">
-      <div className="avisos-feature-icon">{icon}</div>
-      <h3>{title}</h3>
-      <p>{description}</p>
-    </article>
-  );
-};
-
-const FormSection: React.FC<{
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-  children: React.ReactNode;
-}> = ({ icon, title, description, children }) => {
-  return (
-    <section className="avisos-section">
-      <div className="avisos-section-header">
-        <div className="avisos-section-icon">{icon}</div>
+      <div className="colunas" style={{ ["--lado" as string]: "420px" }}>
         <div>
-          <h3>{title}</h3>
-          <p>{description}</p>
-        </div>
-      </div>
-
-      <div className="avisos-section-content">{children}</div>
-    </section>
-  );
-};
-
-const FieldGroup: React.FC<{
-  id: string;
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  placeholder?: string;
-  textarea?: boolean;
-  required?: boolean;
-}> = ({ id, label, value, onChange, placeholder, textarea = false, required = false }) => {
-  return (
-    <div className="avisos-field">
-      <label htmlFor={id} className="avisos-label">
-        {label}
-      </label>
-
-      {textarea ? (
-        <textarea
-          id={id}
-          className="glass-input avisos-input avisos-textarea"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          placeholder={placeholder}
-          required={required}
-        />
-      ) : (
-        <input
-          id={id}
-          className="glass-input avisos-input"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          placeholder={placeholder}
-          required={required}
-        />
-      )}
-    </div>
-  );
-};
-
-const SummaryItem: React.FC<{ label: string; value: string }> = ({ label, value }) => {
-  return (
-    <div className="avisos-summary-item">
-      <span>{label}</span>
-      <strong>{value}</strong>
-    </div>
-  );
-};
-
-const FeedbackToast: React.FC<{
-  feedback: Exclude<FeedbackState, { tone: "idle" }>;
-  onClose: () => void;
-}> = ({ feedback, onClose }) => {
-  return (
-    <div className={`avisos-feedback avisos-feedback-toast ${feedback.tone}`} role="status">
-      <div className="avisos-feedback-main">
-        <div className="avisos-feedback-icon">
-          {feedback.tone === "success" ? <CheckCircle2 size={20} /> : <AlertTriangle size={20} />}
-        </div>
-        <div className="avisos-feedback-content">
-          <strong>{feedback.title}</strong>
-          <p>{feedback.message}</p>
-
-          {feedback.tone === "success" && feedback.subject ? (
-            <span className="avisos-feedback-meta">Assunto enviado: {feedback.subject}</span>
-          ) : null}
-
-          {feedback.tone === "success" && feedback.sentTo.length > 0 ? (
-            <div className="avisos-feedback-emails">
-              {feedback.sentTo.map((email) => (
-                <span key={email} className="avisos-email-pill">
-                  {email}
-                </span>
+          <Secao titulo="Tipo">
+            <Segmentado<AvisoTipo>
+              itens={[
+                { valor: "pre", rotulo: "Antes do evento" },
+                { valor: "pos", rotulo: "Depois do evento" },
+              ]}
+              valor={tipo}
+              aoMudar={mudarTipo}
+            />
+          </Secao>
+          <Secao titulo="Modelo" texto="O texto do e-mail vem pronto. Customizado deixa escrever do zero.">
+            <div className="opcoes" role="radiogroup" aria-label="Modelo">
+              {opcoes.map((o) => (
+                <Opcao
+                  key={o.value}
+                  titulo={o.label}
+                  sub={o.description}
+                  marcada={aviso === o.value}
+                  aoEscolher={() => {
+                    setAviso(o.value);
+                    setFalha(null);
+                  }}
+                />
               ))}
             </div>
-          ) : null}
+            <p className="pequeno fraco">{opcao.helper}</p>
+            {custom ? (
+              <div className="pilha">
+                <Campo rotulo="Assunto" ajuda={!(tentou && faltaAssunto) ? `${assunto.length} de ${ASSUNTO_MAX} caracteres.` : undefined} erro={tentou && faltaAssunto ? <>Assunto obrigatório. <span className="codigo-campo">DADG-AVI-002</span></> : undefined}>
+                  <Entrada value={assunto} maxLength={ASSUNTO_MAX} erro={tentou && faltaAssunto} placeholder="Ex.: Reunião de prestação de contas" onChange={(e) => setAssunto(e.target.value)} />
+                </Campo>
+                <Campo rotulo="Mensagem" erro={tentou && faltaMensagem ? <>Mensagem obrigatória. <span className="codigo-campo">DADG-AVI-003</span></> : undefined}>
+                  <AreaTexto rows={7} className={tentou && faltaMensagem ? "entrada--erro" : ""} value={mensagem} placeholder="Escreva a mensagem que será enviada para as coordenadorias selecionadas." onChange={(e) => setMensagem(e.target.value)} />
+                </Campo>
+              </div>
+            ) : null}
+          </Secao>
+          <Secao titulo="Evento" texto="Opcional: entra no texto do e-mail como referência do evento.">
+            <Campo rotulo="Nome do evento" opcional>
+              <Entrada value={nomeEvento} placeholder="Ex.: Simpósio de Clínica Médica 2026" onChange={(e) => setNomeEvento(e.target.value)} />
+            </Campo>
+          </Secao>
+          <Secao titulo="Para quem" texto="Uma ou mais coordenadorias recebem o aviso.">
+            <div className="linha linha--entre" style={{ padding: "14px 16px", border: "1px solid var(--borda)", borderRadius: 8, gap: 16 }}>
+              <div style={{ minWidth: 0 }}>
+                <div className="medio">Modo teste: mandar só para a caixa de teste</div>
+                <div className="pequeno fraco">As coordenadorias ficam travadas e nenhuma recebe.</div>
+              </div>
+              <Chave ligada={modoTeste} aoMudar={setModoTeste}>
+                <span className="sr">Modo teste</span>
+              </Chave>
+            </div>
+            {modoTeste ? (
+              <Aviso tipo="info" icone="email">
+                <strong style={{ display: "block" }}>Destino fixo para teste: {EMAIL_TESTE}</strong> O teste sempre vai para a caixa de teste do DADG, nunca para as coordenadorias.
+              </Aviso>
+            ) : null}
+            <div className={`lista${modoTeste ? " lista--travada" : ""}`} aria-disabled={modoTeste || undefined}>
+              {COORDENADORIAS.map((c) => (
+                <div className="lista__item" key={c.sigla}>
+                  <Marcar marcado={destinatarios.includes(c.sigla)} aoMudar={() => alternar(c.sigla)} rotulo={nomeCoord(c.sigla)} />
+                  <div className="cresce" style={{ minWidth: 0, cursor: "pointer" }} onClick={() => !modoTeste && alternar(c.sigla)}>
+                    <div className="lista__titulo">{nomeCoord(c.sigla)}</div>
+                    <div className="lista__meta corta">{c.email}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {tentou && faltaDest ? (
+              <span className="campo__erro" role="alert">
+                <Icone nome="alerta" tam={16} />
+                Selecione ao menos uma coordenadoria. <span className="codigo-campo">DADG-AVI-001</span>
+              </span>
+            ) : null}
+          </Secao>
         </div>
-        <button
-          type="button"
-          className="avisos-feedback-close"
-          onClick={onClose}
-          aria-label="Fechar aviso"
-        >
-          <X size={16} />
-        </button>
+
+        <div className="pilha fixo-topo">
+          {enviando ? (
+            <Cartao titulo={enviando === "teste" ? "Enviando o teste" : "Enviando o aviso"} acoes={<Etiqueta tipo="acento">{`${passo + 1} de ${PASSOS.length}`}</Etiqueta>}>
+              <ol className="envio-passos" aria-live="polite">
+                {PASSOS.map(([t, s], k) => (
+                  <li key={t} className={k < passo ? "feito" : k === passo ? "atual" : ""}>
+                    <b>{k < passo ? <Icone nome="visto" tam={12} /> : k === passo ? <Icone nome="atualizar" tam={12} className="gira" /> : k + 1}</b>
+                    <div>
+                      <div className="medio">{t}</div>
+                      <div className="pequeno fraco">{s}</div>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </Cartao>
+          ) : null}
+          <Cartao
+            titulo={modoTeste ? "Prévia do teste" : "Prévia do e-mail"}
+            rodape={
+              modoTeste ? (
+                <>
+                  <Botao tipo="fantasma" disabled={!!enviando} onClick={() => setModoTeste(false)}>
+                    Sair do modo teste
+                  </Botao>
+                  <Botao tipo="primario" icone="mandar" ocupado={enviando === "teste"} disabled={!pode} onClick={pedirEnvio}>
+                    {enviando === "teste" ? "Enviando…" : "Mandar teste agora"}
+                  </Botao>
+                </>
+              ) : (
+                <div className="pilha pilha--2" style={{ width: "100%", alignItems: "flex-end" }}>
+                  <div className="linha quebra" style={{ justifyContent: "flex-end", width: "100%" }}>
+                    <Botao tipo="fantasma" ocupado={enviando === "teste"} disabled={!!enviando} onClick={() => void enviar(true)}>
+                      {enviando === "teste" ? "Enviando…" : "Mandar teste"}
+                    </Botao>
+                    <Botao tipo="primario" icone="mandar" ocupado={enviando === "aviso"} disabled={!pode} onClick={pedirEnvio}>
+                      {enviando === "aviso" ? "Enviando…" : "Enviar aviso"}
+                    </Botao>
+                  </div>
+                  {motivo && !enviando ? (
+                    <span className="motivo-botao">
+                      <Icone nome="info" tam={16} />
+                      {motivo}
+                    </span>
+                  ) : null}
+                </div>
+              )
+            }
+          >
+            <dl className="detalhes" style={{ gridTemplateColumns: "64px 1fr", marginBottom: 16 }}>
+              <dt>Tipo</dt>
+              <dd>{tipo === "pre" ? "Antes do evento" : "Depois do evento"}</dd>
+              <dt>Modelo</dt>
+              <dd>{modoTeste ? "Teste" : opcao.label}</dd>
+              <dt>Evento</dt>
+              <dd>{nomeEvento.trim() || <span className="fraco">não informado</span>}</dd>
+              <dt>Para</dt>
+              <dd>{paraTexto || <span className="fraco">ninguém escolhido</span>}</dd>
+              {!modoTeste && custom ? (
+                <>
+                  <dt>Assunto</dt>
+                  <dd className="medio">{assunto.trim() || <span className="fraco">sem assunto</span>}</dd>
+                </>
+              ) : null}
+            </dl>
+            <div className="previa-texto">
+              {!modoTeste && custom ? (
+                mensagem.trim() ? (
+                  <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{mensagem}</p>
+                ) : (
+                  <p className="fraco">A mensagem aparece aqui enquanto você escreve.</p>
+                )
+              ) : (
+                <p>
+                  O texto vem pronto do modelo <strong style={{ color: "var(--texto)" }}>{modoTeste ? "Teste" : opcao.label}</strong>
+                  {nomeEvento.trim() ? (
+                    <>
+                      , com o evento <strong style={{ color: "var(--texto)" }}>{nomeEvento.trim()}</strong>
+                    </>
+                  ) : null}
+                  .
+                </p>
+              )}
+            </div>
+            {!modoTeste && escolhidas.length ? (
+              <div className="linha quebra" style={{ marginTop: 12, gap: 6 }}>
+                {escolhidas.map((c) => (
+                  <Etiqueta key={c.sigla} tipo="contorno">
+                    {c.email}
+                  </Etiqueta>
+                ))}
+              </div>
+            ) : null}
+            {!modoTeste ? (
+              <p className="nota-teste">
+                <Icone nome="email" tam={16} />
+                <span>O teste vai só para a caixa de teste do DADG ({EMAIL_TESTE}) e ignora as coordenadorias marcadas.</span>
+              </p>
+            ) : null}
+            {falha ? (
+              <div className="aviso aviso--perigo" role="alert" style={{ marginTop: 16 }}>
+                <Icone nome="alerta" />
+                <div>
+                  <strong>Falha no envio do aviso.</strong> {falha.mensagem} O texto continua na tela.
+                  <div>
+                    <CodigoErro codigo={falha.codigo} />
+                  </div>
+                </div>
+              </div>
+            ) : null}
+          </Cartao>
+        </div>
       </div>
-      <div className="avisos-feedback-progress" aria-hidden="true" />
+
+      <Confirmar
+        aberto={confirmar}
+        aoFechar={fecharConfirmar}
+        icone="mandar"
+        titulo={`Enviar aviso para ${escolhidas.length} ${escolhidas.length === 1 ? "coordenadoria" : "coordenadorias"}?`}
+        texto={`${juntar(escolhidas.map((c) => nomeCoord(c.sigla)))} ${escolhidas.length === 1 ? "recebe" : "recebem"} o e-mail agora. Não dá para desfazer o envio.`}
+        botao="Enviar agora"
+        aoConfirmar={() => void enviar(false)}
+      />
     </div>
   );
-};
+}
