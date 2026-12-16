@@ -1,0 +1,15 @@
+/* Editor do blog: só desta tela, com os tokens do v2. */
+.editor-html{display:block;width:100%;min-height:360px;border:0;border-radius:0;box-shadow:none;resize:vertical;padding:16px 20px;font-size:13px;line-height:1.6;background:var(--superficie)}
+.editor-html:focus{outline:2px solid var(--acento);outline-offset:-2px}
+.previa-post{padding:20px 24px;line-height:1.7;font-size:15px;min-height:360px;color:var(--texto-2);overflow-wrap:anywhere}
+.previa-post h2,.previa-post h3{color:var(--texto);font-size:18px;font-weight:600;margin:20px 0 8px}
+.previa-post h2:first-child,.previa-post h3:first-child{margin-top:0}
+.previa-post p+p{margin-top:10px}
+.previa-post ul,.previa-post ol{padding-left:20px;margin:8px 0}
+.previa-post ul{list-style:disc}.previa-post ol{list-style:decimal}
+.previa-post a{color:var(--acento-texto);text-decoration:underline}
+.previa-post img{max-width:100%;height:auto;border-radius:6px}
+.previa-post strong{color:var(--texto)}
+.cartao--erro{border-color:var(--perigo)}
+.titulo-post.entrada--erro{box-shadow:inset 0 -2px 0 var(--perigo)}
+@media (max-width:899px){.editor-html,.previa-post{min-height:280px;padding:14px 16px}}
