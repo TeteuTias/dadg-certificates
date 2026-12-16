@@ -191,7 +191,7 @@ export function Gestao({ inicial, aoSalvar }: Props<"gestao">) {
             <Entrada value={v.nome} maxLength={120} placeholder="Gestão 2026" onChange={(e) => s.mudar({ nome: e.target.value })} />
           </Campo>
           <Campo rotulo="Vigência" erro={s.erro("fim")}>
-            <div className="linha">
+            <div className="linha vigencia">
               <Entrada type="date" aria-label="Início da vigência" value={v.inicio} onChange={(e) => s.mudar({ inicio: e.target.value })} />
               <span className="fraco">a</span>
               <Entrada type="date" aria-label="Fim da vigência" value={v.fim} erro={!!s.erros.fim} onChange={(e) => s.mudar({ fim: e.target.value })} />

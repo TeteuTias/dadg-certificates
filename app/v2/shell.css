@@ -52,3 +52,8 @@ html[data-tema="escuro"] { color-scheme: dark; }
 .miniatura { width: 100%; aspect-ratio: 1.414; object-fit: cover; border-radius: var(--raio-2); background: var(--superficie-3); box-shadow: 0 0 0 1px var(--borda); display: block; }
 .grade-cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
 @media (max-width: 599px) { .grade-cartoes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+
+/* Vigência (início a fim): nunca passa da borda; em tela estreita quebra linha */
+.vigencia { flex-wrap: wrap; min-width: 0; }
+.vigencia > :not(span) { flex: 1 1 150px; min-width: 0; }
+.vigencia input { width: 100%; min-width: 0; }
