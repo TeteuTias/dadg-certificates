@@ -204,10 +204,11 @@ export default function EditorVisual({ evento, aoSalvar }: { evento: IEventCerti
                   <div className="editor-pilha">
                     <div className="editor-conteudo" style={{ ...estilos.styleContainer }}>
                       <p style={{ ...libSourceSerif4.style, ...estilos.styleFrontTopperText }}>{topo}</p>
-                      <p style={{ ...libSourceSerif4.style, ...estilos.styleNameText }}>{nome}</p>
-                      <p className="editor-codigo">Código de verificação: {String(evento._id)}</p>
+                      {/* O site imprime o nome em caixa alta e o código do certificado, sem acento (igual ao PDF baixado). */}
+                      <p style={{ ...libSourceSerif4.style, ...estilos.styleNameText }}>{nome.toUpperCase()}</p>
+                      <p className="editor-codigo">Codigo de verificacao: {String(cert?._id || evento._id)}</p>
                       <p style={{ ...libSourceSerif4.style, ...estilos.styleFrontBottomText, whiteSpace: "pre-wrap" }}>
-                        {base.split("\n").map((l, i) => (
+                        {base.replace(/\\n/g, "\n").split("\n").map((l, i) => (
                           <React.Fragment key={i}>
                             {l}
                             <br />
