@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { ICertificateWithEventPopulate } from "@/lib/models/CertificateModel";
-import { BotaoLink, Botao, Confirmar, Entrada, Etiqueta, Icone, MenuMais, Paginacao, Tabela, TopoPagina, numBR } from "@/components/v2/ui";
+import { BotaoLink, Botao, Confirmar, Entrada, Etiqueta, Icone, Marcar, MenuMais, Paginacao, Tabela, TopoPagina, numBR } from "@/components/v2/ui";
 import { ErroCarregar, Esqueleto, Vazio } from "@/components/v2/estados";
 import { useToast } from "@/components/v2/toasts";
 import { api, erroDe } from "@/lib/v2/api";
@@ -15,6 +15,9 @@ import { CertificateWithLifecycle, formatDateBR, postCertificateAction, revokeCo
 
 const PAGE_SIZE = 60;
 const SITE = "https://www.dadg.com.br/certificados/meuCertificado/";
+// ZIP: a página de lote do site monta cada PDF com o mesmo desenho do botão "Baixar" do aluno.
+const LOTE = "https://www.dadg.com.br/certificados/lote";
+type ItemZip = { id: string; nome: string; evento: string };
 
 type CertificatesResponse = {
   data: ICertificateWithEventPopulate[];
@@ -48,6 +51,10 @@ export default function ListaCertificados({ filtroInicial = "" }: { filtroInicia
   const [pronto, setPronto] = useState(false);
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [excluir, setExcluir] = useState<Cert | null>(null);
+  // Download em ZIP: seleção por linha (vale entre páginas) e "Baixar todos" com o filtro atual.
+  const [selecionados, setSelecionados] = useState<Map<string, ItemZip>>(new Map());
+  const [baixando, setBaixando] = useState<{ feitos: number; total: number } | null>(null);
+  const [confirmarTodos, setConfirmarTodos] = useState(false);
 
   // ?modelo= vem da tela Modelos ("Ver certificados com este modelo"); ?q= vem de links antigos da busca global.
   useEffect(() => {
@@ -124,6 +131,67 @@ export default function ListaCertificados({ filtroInicial = "" }: { filtroInicia
     }
   };
 
+  const itemZip = (c: Cert): ItemZip => ({ id: String(c._id), nome: String(c.ownerName || "").trim(), evento: String(c.eventName || "").trim() });
+  const podeBaixar = (c: Cert) => !c.revokedAt;
+  const alternar = (c: Cert, v: boolean) =>
+    setSelecionados((m) => {
+      const n = new Map(m);
+      if (v) n.set(String(c._id), itemZip(c));
+      else n.delete(String(c._id));
+      return n;
+    });
+  const daPagina = data.filter(podeBaixar);
+  const marcadosNaPagina = daPagina.filter((c) => selecionados.has(String(c._id))).length;
+  const marcarPagina = (v: boolean) =>
+    setSelecionados((m) => {
+      const n = new Map(m);
+      for (const c of daPagina) {
+        if (v) n.set(String(c._id), itemZip(c));
+        else n.delete(String(c._id));
+      }
+      return n;
+    });
+
+  // Abre a página de lote do site com os ids no fragmento (não vai ao servidor, sem limite de tamanho).
+  const abrirLote = (ids: string[], nome: string, janela?: Window | null) => {
+    const url = `${LOTE}#${new URLSearchParams({ ids: ids.join(","), nome }).toString()}`;
+    if (janela && !janela.closed) janela.location.href = url;
+    else window.open(url, "_blank", "noopener");
+    toast.ok("Gerando o ZIP em outra aba", `${numBR(ids.length)} certificado${ids.length === 1 ? "" : "s"}. Deixe a aba aberta até o download começar.`);
+  };
+
+  const baixarSelecionados = () => abrirLote([...selecionados.keys()], "selecionados");
+
+  // Todos com o filtro atual: percorre as páginas da mesma busca (100 por vez).
+  const baixarTodos = async () => {
+    setConfirmarTodos(false);
+    const janela = window.open("about:blank", "_blank"); // abre já no clique (senão o navegador bloqueia)
+    setBaixando({ feitos: 0, total });
+    const ids: string[] = [];
+    try {
+      for (let p = 1; p <= 50; p++) {
+        const sp = new URLSearchParams({ page: String(p), limit: "100" });
+        if (activeQuery) sp.set("search", activeQuery);
+        if (modeloAtivo) sp.set("modelo", modeloAtivo);
+        const r = await api<CertificatesResponse>(`/api/get/allCertificates/?${sp.toString()}`);
+        for (const c of r.data as Cert[]) if (podeBaixar(c)) ids.push(String(c._id));
+        setBaixando({ feitos: ids.length, total });
+        if (!r.hasMore) break;
+      }
+    } catch (e) {
+      janela?.close();
+      toast.erro("Não foi possível listar os certificados", { texto: "Nada foi baixado. Tente de novo.", codigo: erroDe(e).codigo || "DADG-CRT-106" });
+      return;
+    } finally {
+      setBaixando(null);
+    }
+    if (!ids.length) {
+      janela?.close();
+      return toast.erro("Nenhum certificado para baixar", { texto: "Os do filtro estão excluídos.", codigo: "DADG-CRT-120" });
+    }
+    abrirLote(ids, [activeQuery, modeloAtivo].filter(Boolean).join(" ") || "todos", janela);
+  };
+
   const totalPaginas = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const filtrando = !!(activeQuery || modeloAtivo);
   const resultsLabel = total === 0 ? "Nenhum certificado encontrado" : !filtrando ? `Mostrando ${numBR(data.length)} de ${numBR(total)} certificados` : `${numBR(total)} resultado${total === 1 ? "" : "s"} encontrado${total === 1 ? "" : "s"}`;
@@ -178,9 +246,19 @@ export default function ListaCertificados({ filtroInicial = "" }: { filtroInicia
         trilha={[["Painel", "/"], ["Certificados"]]}
         desc={isLoading ? undefined : resultsLabel}
         acoes={
-          <BotaoLink href="/createCertificate" tipo="primario" icone="adicionar">
-            Emitir certificados
-          </BotaoLink>
+          <>
+            {selecionados.size ? (
+              <Botao icone="baixar" onClick={baixarSelecionados} disabled={!!baixando}>
+                Baixar selecionados ({numBR(selecionados.size)})
+              </Botao>
+            ) : null}
+            <Botao icone="baixar" onClick={() => setConfirmarTodos(true)} disabled={!!baixando || !total}>
+              {baixando ? `Listando ${numBR(baixando.feitos)} de ${numBR(baixando.total)}…` : filtrando ? "Baixar todos do filtro" : "Baixar todos"}
+            </Botao>
+            <BotaoLink href="/createCertificate" tipo="primario" icone="adicionar">
+              Emitir certificados
+            </BotaoLink>
+          </>
         }
       />
       {filtros}
@@ -211,6 +289,12 @@ export default function ListaCertificados({ filtroInicial = "" }: { filtroInicia
           chave={(c) => String(c._id)}
           linhaCls={(c) => [c.revokedAt ? "apagada" : "", ocupado === String(c._id) ? "linha-ocupada" : ""].join(" ")}
           colunas={[
+            {
+              titulo: <Marcar rotulo="Selecionar todos desta página" marcado={marcadosNaPagina === 0 ? false : marcadosNaPagina === daPagina.length ? true : "mixed"} aoMudar={marcarPagina} />,
+              cls: "col-marcar",
+              celCls: "col-marcar",
+              celula: (c) => (podeBaixar(c) ? <Marcar rotulo={`Selecionar ${c.ownerName}`} marcado={selecionados.has(String(c._id))} aoMudar={(v) => alternar(c, v)} /> : null),
+            },
             {
               titulo: "Titular",
               celCls: "cel-titulo",
@@ -306,6 +390,20 @@ export default function ListaCertificados({ filtroInicial = "" }: { filtroInicia
           rodape={<Paginacao texto={resultsLabel} pagina={page} total={hasMore ? Math.max(totalPaginas, page + 1) : totalPaginas} aoMudar={setPage} />}
         />
       )}
+
+      <Confirmar
+        aberto={confirmarTodos}
+        aoFechar={() => setConfirmarTodos(false)}
+        icone="baixar"
+        titulo={filtrando ? `Baixar os ${numBR(total)} certificados do filtro em ZIP?` : `Baixar todos os ${numBR(total)} certificados em ZIP?`}
+        texto={
+          total > 300
+            ? `São muitos arquivos: pode levar vários minutos. O ZIP é montado em outra aba; deixe-a aberta até o download começar. Certificados excluídos ficam de fora.${filtrando ? "" : " Dica: filtre por evento ou nome para baixar menos."}`
+            : "O ZIP é montado em outra aba, e cada PDF sai igual ao que o aluno baixa. Certificados excluídos ficam de fora."
+        }
+        botao="Baixar ZIP"
+        aoConfirmar={() => void baixarTodos()}
+      />
 
       <Confirmar
         aberto={!!excluir}
