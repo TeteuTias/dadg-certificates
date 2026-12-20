@@ -67,4 +67,3 @@ html[data-tema="escuro"] { color-scheme: dark; }
 .vigencia { flex-wrap: wrap; min-width: 0; }
 .vigencia > :not(span) { flex: 1 1 150px; min-width: 0; }
 .vigencia input { width: 100%; min-width: 0; }
-.tabela .col-marcar { width: 36px; padding-right: 0; }
