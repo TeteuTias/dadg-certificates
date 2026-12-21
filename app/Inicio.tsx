@@ -87,10 +87,12 @@ export default function Inicio({ nome, operador }: { nome: string; operador: boo
   const agora = Date.now();
   const ev = useMemo(() => {
     const lista = (d?.eventos || []).filter((e) => !e.archivedAt);
+    // Só certificados não tem programação nem inscrição: fica fora de "ativos" e da agenda.
+    const comAgenda = lista.filter((e) => e.statusDetails?.status !== "CERTIFICATE_ONLY");
     const acontecendo = lista.filter((e) => statusEvento(e).chave === "acontecendo");
     const abertas = lista.filter((e) => e.statusDetails?.status === "PUBLISHED_OPEN");
-    const ativos = lista.filter((e) => e.statusDetails?.status !== "DRAFT" && etapasDe(e).some((t) => t.fim >= agora));
-    const proximos = lista
+    const ativos = comAgenda.filter((e) => e.statusDetails?.status !== "DRAFT" && etapasDe(e).some((t) => t.fim >= agora));
+    const proximos = comAgenda
       .map((e) => ({ e, prox: etapasDe(e).find((t) => t.fim >= agora) }))
       .filter((x) => x.prox)
       .sort((a, b) => a.prox!.ini - b.prox!.ini)

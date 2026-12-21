@@ -18,11 +18,12 @@ export function statusEvento(ev: EventoLista): { rotulo: string; tipo: Tipo; cha
   if (ev.archivedAt) return { rotulo: "Arquivado", tipo: "neutro", chave: "arquivado" };
   const st = ev.statusDetails?.status;
   if (st === "DRAFT") return { rotulo: "Rascunho", tipo: "neutro", chave: "rascunho" };
+  // Só certificados não tem inscrição nem programação ao vivo: nunca "Acontecendo" nem "Inscrições abertas".
+  if (st === "CERTIFICATE_ONLY") return { rotulo: "Apenas certificados", tipo: "atencao", chave: "certificados" };
   const agora = Date.now();
   const etapas = ev.statusDetails?.timeLine || [];
   if (etapas.some((t) => new Date(t.startDate).getTime() <= agora && new Date(t.endDate).getTime() >= agora)) return { rotulo: "Acontecendo", tipo: "ok", chave: "acontecendo" };
   if (st === "PUBLISHED_OPEN") return { rotulo: "Inscrições abertas", tipo: "ok", chave: "abertas" };
-  if (st === "CERTIFICATE_ONLY") return { rotulo: "Apenas certificados", tipo: "atencao", chave: "certificados" };
   return { rotulo: "Inscrições fechadas", tipo: "atencao", chave: "fechadas" };
 }
 

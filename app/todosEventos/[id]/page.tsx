@@ -102,6 +102,8 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
   const total = inscritos ? ativos.length : evento.registrationCount;
   const recentes = [...ativos].sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()).slice(0, 3);
   const minimo = evento.minAttendancePercent ?? 100;
+  // "Apenas certificados": não aparece no site nem recebe inscrição; o resumo mostra só os certificados.
+  const soCert = evento.statusDetails?.status === "CERTIFICATE_ONLY";
 
   return (
     <div className="pagina">
@@ -112,9 +114,15 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
         semLinha
         acoes={
           <>
-            <BotaoLink href={`/todosEventos/${id}/presenca`} tipo="primario" icone="qrcode">
-              Lista de presença
-            </BotaoLink>
+            {soCert ? (
+              <BotaoLink href={`/createCertificate/create/${id}`} tipo="primario" icone="certificados">
+                Emitir certificados
+              </BotaoLink>
+            ) : (
+              <BotaoLink href={`/todosEventos/${id}/presenca`} tipo="primario" icone="qrcode">
+                Lista de presença
+              </BotaoLink>
+            )}
             <MenuMais
               itens={[
                 { rotulo: "Configurações", icone: "configuracoes", href: `/todosEventos/modificar/${id}` },
@@ -131,8 +139,17 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
       />
       <AbasEvento id={id} ativa="resumo" />
       <div className="pilha pilha--6">
+        {soCert ? (
+          <Aviso tipo="info" icone="info">
+            <strong>Evento só de certificados.</strong> Não aparece no site e não recebe inscrições. Emita os certificados por planilha ou um a um em <Link href={`/createCertificate/create/${id}`}>Emitir certificados</Link>.
+          </Aviso>
+        ) : null}
         <Numeros
-          itens={[
+          itens={soCert ? [
+            { rotulo: "Certificados", valor: certsEvento ? numBR(certsEvento.total) : "—", nota: "emitidos neste evento" },
+            { rotulo: "Liberados", valor: certsEvento ? numBR(certsEvento.liberados) : "—", nota: "visíveis para os alunos" },
+            { rotulo: "Etapas", valor: numBR(etapas.length), nota: ultima ? `até ${dm(ultima.fim)}` : "sem etapas" },
+          ] : [
             { rotulo: "Inscritos", valor: <>{total == null ? "—" : numBR(total)} <small>/ {numBR(vagas)}</small></>, nota: total == null ? "vagas livres indisponíveis" : `${numBR(Math.max(0, vagas - total))} vagas livres` },
             { rotulo: "Presentes agora", valor: atual && inscritos ? numBR(presentesAgora) : "—", nota: atual ? `${atual.description || "etapa"}, ${hm(atual.ini)} às ${hm(atual.fim)}` : "nenhuma etapa acontecendo" },
             { rotulo: "Etapas", valor: numBR(etapas.length), nota: `presença mínima ${minimo}%` },
@@ -141,7 +158,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
         />
         <div className="colunas">
           <div className="pilha pilha--6">
-            {ultima && !terminou ? (
+            {soCert ? null : ultima && !terminou ? (
               <Aviso tipo="info" icone="info">
                 <strong>Próximo passo:</strong> os certificados poderão ser liberados quando a última etapa terminar, em {dm(ultima.fim)} às {hm(ultima.fim)}. Quem tiver {minimo}% de presença recebe na hora.
               </Aviso>
@@ -158,7 +175,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
                     <li key={String(t.id ?? k)} className={t === atual || t.fim.getTime() < agora ? "atual" : undefined}>
                       <div className="linha linha--entre">
                         <span className="medio">{t.description || `Etapa ${k + 1}`}</span>
-                        <span className="pequeno fraco">{t === atual ? "acontecendo agora" : t.fim.getTime() < agora ? "feita" : ""}</span>
+                        <span className="pequeno fraco">{soCert ? "" : t === atual ? "acontecendo agora" : t.fim.getTime() < agora ? "feita" : ""}</span>
                       </div>
                       <time>
                         {dm(t.ini)} · {hm(t.ini)} às {hm(t.fim)}
@@ -172,6 +189,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
                 </p>
               )}
             </Cartao>
+            {soCert ? null : (
             <Cartao titulo="Últimas inscrições" acoes={<Link className="pequeno apoio" href={`/todosEventos/modificar/${id}?aba=inscritos`}>Ver todos</Link>}>
               {erroInscritos ? (
                 <ErroCarregar titulo="Não foi possível carregar as inscrições" texto="Tente novamente para atualizar a lista e os indicadores." codigo="DADG-INS-101" aoTentar={tentarNovamente} />
@@ -202,6 +220,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
                 </p>
               )}
             </Cartao>
+            )}
           </div>
           <div className="pilha pilha--6">
             <Cartao titulo="Detalhes">
